@@ -112,29 +112,6 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  <div class="card"><div class="k">Последен отчет</div><div class="v" id="latest" style="font-size:20px">Няма въведени данни</div></div>
 </div>
 
-<section class="panel" id="forecastPanel">
- <h2>Прогноза за годишното потребление</h2>
- <div class="forecast-value" id="forecastValue">—</div>
- <p class="forecast-note" id="forecastNote">Прогнозата ще се изчисли след въвеждане на показания.</p>
-</section>
-
-<section class="panel" id="financePanel">
- <h2>Финансов анализ</h2>
- <p class="k">Въведи актуалните тарифи. Те се синхронизират с личния ти профил и се използват за ориентировъчно изчисление на разходите за избраната година.</p>
- <div class="grid">
-  <div><label for="t1Price">Цена T1 (€/kWh)</label><input id="t1Price" type="number" min="0" step="0.0001" placeholder="Напр. 0.18"></div>
-  <div><label for="t2Price">Цена T2 (€/kWh)</label><input id="t2Price" type="number" min="0" step="0.0001" placeholder="Напр. 0.10"></div>
-  <div style="display:flex;align-items:end"><button id="saveTariffs">Запази тарифите</button></div>
- </div>
- <p class="k" id="tariffMsg" aria-live="polite">Зареждане на синхронизираните тарифи...</p>
- <div class="grid">
-  <div class="card"><div class="k">Ориентировъчен разход за годината</div><div class="v" id="annualCost">— <span class="unit">€</span></div></div>
-  <div class="card"><div class="k">Последен отчетен период</div><div class="v" id="latestCost">— <span class="unit">€</span></div></div>
-  <div class="card"><div class="k">Прогнозен годишен разход</div><div class="v" id="forecastCost">— <span class="unit">€</span></div></div>
- </div>
- <p class="forecast-note">Сумите са ориентировъчни: изчисляват се само по въведените цени за T1 и T2 и не включват фиксирани такси, мрежови компоненти, данъци или други начисления. При промяна на тарифите историческите периоди се преизчисляват по новите цени.</p>
-</section>
-
 <section class="panel">
  <h2>Въвеждане на показания</h2>
  <div class="grid entry-grid">
@@ -211,6 +188,29 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  <p class="k" id="compareResult">Избери две различни години, за да сравниш общото им потребление.</p>
  <div class="actions"><button class="secondary" id="compareMonthsBtn">Сравни по месеци</button></div>
  <div class="tablewrap" id="monthlyCompare" style="margin-top:12px"></div>
+</section>
+
+<section class="panel" id="forecastPanel">
+ <h2>Прогноза за годишното потребление</h2>
+ <div class="forecast-value" id="forecastValue">—</div>
+ <p class="forecast-note" id="forecastNote">Прогнозата ще се изчисли след въвеждане на показания.</p>
+</section>
+
+<section class="panel" id="financePanel">
+ <h2>Финансов анализ</h2>
+ <p class="k">Въведи актуалните тарифи. Те се синхронизират с личния ти профил и се използват за ориентировъчно изчисление на разходите за избраната година.</p>
+ <div class="grid">
+  <div><label for="t1Price">Цена T1 (€/kWh)</label><input id="t1Price" type="number" min="0" step="0.0001" placeholder="Напр. 0.18"></div>
+  <div><label for="t2Price">Цена T2 (€/kWh)</label><input id="t2Price" type="number" min="0" step="0.0001" placeholder="Напр. 0.10"></div>
+  <div style="display:flex;align-items:end"><button id="saveTariffs">Запази тарифите</button></div>
+ </div>
+ <p class="k" id="tariffMsg" aria-live="polite">Зареждане на синхронизираните тарифи...</p>
+ <div class="grid">
+  <div class="card"><div class="k">Ориентировъчен разход за годината</div><div class="v" id="annualCost">— <span class="unit">€</span></div></div>
+  <div class="card"><div class="k">Последен отчетен период</div><div class="v" id="latestCost">— <span class="unit">€</span></div></div>
+  <div class="card"><div class="k">Прогнозен годишен разход</div><div class="v" id="forecastCost">— <span class="unit">€</span></div></div>
+ </div>
+ <p class="forecast-note">Сумите са ориентировъчни: изчисляват се само по въведените цени за T1 и T2 и не включват фиксирани такси, мрежови компоненти, данъци или други начисления. При промяна на тарифите историческите периоди се преизчисляват по новите цени.</p>
 </section>
 
 <section class="panel">
