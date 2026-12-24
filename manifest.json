@@ -1,0 +1,18 @@
+{
+  "name": "Електро мониторинг",
+  "short_name": "Емониторинг",
+  "description": "Електро мониторинг за отчет и потребление на електроенергия",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#24415f",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
