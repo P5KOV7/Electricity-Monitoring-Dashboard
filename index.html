@@ -222,7 +222,7 @@ function loadLocalYear(){
   try{
     const saved=localStorage.getItem(key);
     if(saved!==null)data=JSON.parse(saved)||{};
-    else if(selectedYear===2027)data=JSON.parse(localStorage.getItem("electricitymonitoring2027_v1")||"{}")||{};
+    else if(selectedYear===2027)data=JSON.parse(localStorage.getItem("electricitymonitoring2027_v1")||localStorage.getItem("electricityDiary2027_v1")||"{}")||{};
     else data={};
   }catch(e){data={};}
 }
