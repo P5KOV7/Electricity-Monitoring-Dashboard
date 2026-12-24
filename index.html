@@ -151,6 +151,15 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 </section>
 
 <section class="panel">
+ <h2>Избор на година</h2>
+ <div class="grid">
+  <div><label for="yearSelect">Отчетна година</label><select id="yearSelect" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select></div>
+  <div><label for="compareYear">Сравни с година</label><select id="compareYear" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select></div>
+  <div style="display:flex;align-items:end"><button class="secondary" id="compareBtn">Сравни годините</button></div>
+ </div>
+ <p class="k" id="compareResult">Всяка година има отделна история, обобщения и резервно копие.</p>
+</section>
+<section class="panel">
  <h2>Потребление по отчетни периоди</h2>
  <label for="chartType">Вид графика</label>
  <select id="chartType" style="width:100%;max-width:320px;padding:10px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white;margin-bottom:12px">
@@ -194,8 +203,6 @@ function makeDates(year){return Array.from({length:13},(_,i)=>{const d=new Date(
 function rowId(year,index){return year===2027?index:year*100+index;}
 function rowYear(id){return id>=100000?Math.floor(id/100):2027;}
 function rowIndex(id){return id>=100000?id%100:id;}
-const labels=["Начално показание","Януари","Февруари","Март","Април","Май","Юни","Юли","Август","Септември","Октомври","Ноември","Декември"];
-
 let key="electricityDiary2027_v1";
 let data={};
 let currentUser=null;
