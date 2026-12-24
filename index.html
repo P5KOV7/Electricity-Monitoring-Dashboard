@@ -191,11 +191,6 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 </div>
 
 <script>
-/* Supabase настройки */
-const SUPABASE_URL = "https://efgdkdctgladcjaewrde.supabase.co";
-const SUPABASE_KEY = "sb_publishable_n7HyfvQGsHDoBFWy5foyyA_8jEs07Em";
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
 /* Електро мониторинг — отделни данни за всяка година */
 const SUPABASE_URL = "https://efgdkdctgladcjaewrde.supabase.co";
 const SUPABASE_KEY = "sb_publishable_n7HyfvQGsHDoBFWy5foyyA_8jEs07Em";
@@ -311,7 +306,8 @@ function subscribeRealtime(){
   if(channel)sb.removeChannel(channel);
   channel=sb.channel("electricity-monitoring-sync")
     .on("postgres_changes",{event:"*",schema:"public",table:"electricity_readings"},payload=>{
-      const rawId=Number((payload.new&&payload.new.id)!==undefined?payload.new.id:(payload.old&&payload.old.id));
+      const eventRow=payload.eventType==="DELETE"?payload.old:payload.new;
+      const rawId=Number(eventRow&&eventRow.id);
       if(!belongsToYear(rawId,selectedYear))return;
       if(payload.eventType==="DELETE")delete data[rowIndex(rawId,selectedYear)];
       else if(payload.new)data[rowIndex(rawId,selectedYear)]={t1:Number(payload.new.t1),t2:Number(payload.new.t2)};
