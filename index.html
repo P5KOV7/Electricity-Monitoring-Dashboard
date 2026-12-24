@@ -118,6 +118,23 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  <p class="forecast-note" id="forecastNote">Прогнозата ще се изчисли след въвеждане на показания.</p>
 </section>
 
+<section class="panel" id="financePanel">
+ <h2>Финансов анализ</h2>
+ <p class="k">Въведи актуалните тарифи. Те се синхронизират с личния ти профил и се използват за ориентировъчно изчисление на разходите за избраната година.</p>
+ <div class="grid">
+  <div><label for="t1Price">Цена T1 (€/kWh)</label><input id="t1Price" type="number" min="0" step="0.0001" placeholder="Напр. 0.18"></div>
+  <div><label for="t2Price">Цена T2 (€/kWh)</label><input id="t2Price" type="number" min="0" step="0.0001" placeholder="Напр. 0.10"></div>
+  <div style="display:flex;align-items:end"><button id="saveTariffs">Запази тарифите</button></div>
+ </div>
+ <p class="k" id="tariffMsg" aria-live="polite">Зареждане на синхронизираните тарифи...</p>
+ <div class="grid">
+  <div class="card"><div class="k">Ориентировъчен разход за годината</div><div class="v" id="annualCost">— <span class="unit">€</span></div></div>
+  <div class="card"><div class="k">Последен отчетен период</div><div class="v" id="latestCost">— <span class="unit">€</span></div></div>
+  <div class="card"><div class="k">Прогнозен годишен разход</div><div class="v" id="forecastCost">— <span class="unit">€</span></div></div>
+ </div>
+ <p class="forecast-note">Сумите са ориентировъчни: изчисляват се само по въведените цени за T1 и T2 и не включват фиксирани такси, мрежови компоненти, данъци или други начисления. При промяна на тарифите историческите периоди се преизчисляват по новите цени.</p>
+</section>
+
 <section class="panel">
  <h2>Въвеждане на показания</h2>
  <div class="grid entry-grid">
@@ -157,6 +174,7 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
      <th>Разход T1</th>
      <th>Разход T2</th>
      <th>Общо</th>
+     <th>Стойност (€)</th>
     </tr>
    </thead>
    <tbody id="rows"></tbody>
@@ -227,6 +245,7 @@ let channel=null;
 let busy=false;
 let key="";
 let cloudRows=[];
+let tariffs={t1:null,t2:null};
 const $=id=>document.getElementById(id);
 function makeDates(year){
   return Array.from({length:13},(_,i)=>{
@@ -323,6 +342,7 @@ async function startApp(){
   loadLocalYear();populateDates();
   try{await loadCloud();subscribeRealtime();loadForm();}
   catch(error){setSyncStatus("Грешка при връзка");$("formmsg").textContent="Неуспешно зареждане: "+error.message;}
+  await loadTariffs();
 }
 function subscribeRealtime(){
   if(channel)sb.removeChannel(channel);
@@ -355,21 +375,69 @@ $("save").onclick=async()=>{
   data[i]={t1:a,t2:b};persistLocal();$("formmsg").textContent="Показанията са запазени.";setSyncStatus("Синхронизирано");
 };
 $("clearform").onclick=()=>{$("t1").value="";$("t2").value="";$("formmsg").textContent="";};
+
+async function loadTariffs(){
+  $("tariffMsg").textContent="Зареждане на синхронизираните тарифи...";
+  try{
+    const {data:row,error}=await sb.from("electricity_tariffs").select("t1_price,t2_price").eq("user_id",currentUser.id).maybeSingle();
+    if(error)throw error;
+    if(row){
+      tariffs={t1:Number(row.t1_price),t2:Number(row.t2_price)};
+      $("t1Price").value=String(tariffs.t1);
+      $("t2Price").value=String(tariffs.t2);
+      $("tariffMsg").textContent="Тарифите са синхронизирани между устройствата.";
+    }else{
+      tariffs={t1:null,t2:null};
+      $("t1Price").value="";$("t2Price").value="";
+      $("tariffMsg").textContent="Все още няма записани тарифи. Въведи цените и ги запази.";
+    }
+    render();
+  }catch(error){
+    $("tariffMsg").textContent="Неуспешно зареждане на тарифите. Провери дали е създадена таблицата electricity_tariffs в Supabase. "+error.message;
+  }
+}
+async function saveTariffs(){
+  const t1=num($("t1Price").value),t2=num($("t2Price").value);
+  if(t1===null||t2===null||!Number.isFinite(t1)||!Number.isFinite(t2)||t1<0||t2<0){
+    $("tariffMsg").textContent="Въведи валидни неотрицателни цени и за T1, и за T2.";return;
+  }
+  $("saveTariffs").disabled=true;
+  $("tariffMsg").textContent="Записване и синхронизиране...";
+  try{
+    const {error}=await sb.from("electricity_tariffs").upsert({
+      user_id:currentUser.id,t1_price:t1,t2_price:t2,updated_at:new Date().toISOString()
+    },{onConflict:"user_id"});
+    if(error)throw error;
+    tariffs={t1,t2};
+    $("tariffMsg").textContent="Тарифите са запазени и синхронизирани.";
+    render();
+  }catch(error){
+    $("tariffMsg").textContent="Грешка при синхронизиране: "+error.message;
+  }finally{$("saveTariffs").disabled=false;}
+}
+
+function periodCost(a,b){
+  if(tariffs.t1===null||tariffs.t2===null||a===null||b===null)return null;
+  return a*tariffs.t1+b*tariffs.t2;
+}
 function render(){
   const body=$("rows");body.innerHTML="";
-  let total=0,count=0,last="Няма въведени данни";
+  let total=0,count=0,last="Няма въведени данни",annualCost=0,costCount=0,latestCost=null;
   dates.forEach((d,i)=>{
     const x=data[i]||{},r1=i?consumption(i,"t1"):null,r2=i?consumption(i,"t2"):null;
     const sum=r1!==null&&r2!==null?r1+r2:null;
+    const cost=periodCost(r1,r2);
     const tr=document.createElement("tr");
-    const vals=[d+"<br><span class='muted'>"+labels[i]+"</span>",fmt(num(x.t1)),fmt(num(x.t2)),fmt(r1),fmt(r2),sum===null?"—":fmt(sum)];
+    const vals=[d+"<br><span class='muted'>"+labels[i]+"</span>",fmt(num(x.t1)),fmt(num(x.t2)),fmt(r1),fmt(r2),sum===null?"—":fmt(sum),cost===null?"—":fmt(cost)];
     vals.forEach((v,j)=>{const td=document.createElement("td");td.innerHTML=j===0?v:(j===5?"<strong>"+v+"</strong>":v);tr.appendChild(td);});
     body.appendChild(tr);
-    if(sum!==null){total+=sum;count++;last=d+" · "+fmt(sum)+" kWh";}
+    if(sum!==null){total+=sum;count++;last=d+" · "+fmt(sum)+" kWh";if(cost!==null){annualCost+=cost;costCount++;latestCost=cost;}}
   });
   $("total").innerHTML=fmt(count?total:null)+' <span class="unit">kWh</span>';
   $("average").innerHTML=fmt(count?total/count:null)+' <span class="unit">kWh</span>';
   $("latest").textContent=last;
+  $("annualCost").innerHTML=costCount?fmt(annualCost)+' <span class="unit">€</span>':"—";
+  $("latestCost").innerHTML=latestCost!==null?fmt(latestCost)+' <span class="unit">€</span>':"—";
   drawChart();
   renderForecast();
 }
@@ -388,6 +456,10 @@ function renderForecast(){
   const actual=periods.reduce((s,v)=>s+v,0),average=actual/periods.length,forecast=average*12;
   $("forecastValue").textContent=fmt(forecast)+" kWh";
   $("forecastNote").textContent="На база "+periods.length+" от 12 отчетни периода. Натрупано досега: "+fmt(actual)+" kWh; средно: "+fmt(average)+" kWh на период. Прогнозата приема, че средното потребление ще се запази.";
+  const usedT1=periods.reduce((s,v,i)=>s+(consumption(i+1,"t1")||0),0);
+  const usedT2=periods.reduce((s,v,i)=>s+(consumption(i+1,"t2")||0),0);
+  const projectedCost=tariffs.t1!==null&&tariffs.t2!==null?(usedT1/periods.length*12*tariffs.t1+usedT2/periods.length*12*tariffs.t2):null;
+  $("forecastCost").innerHTML=projectedCost!==null?fmt(projectedCost)+' <span class="unit">€</span>':"—";
 }
 function drawChart(){
   const c=$("chart"),ctx=c.getContext("2d"),w=c.width,h=c.height;
@@ -445,6 +517,7 @@ function setupYears(){
     }
   });
   $("chartType").addEventListener("change",drawChart);
+  $("saveTariffs").addEventListener("click",saveTariffs);
   $("compareBtn").addEventListener("click",compareSelectedYears);
   $("compareMonthsBtn").addEventListener("click",compareMonthsByYear);
 }
