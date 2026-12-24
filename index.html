@@ -246,6 +246,21 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  <div class="actions"><button class="secondary" id="exportAnnualPdf">Годишен отчет (PDF)</button><button class="secondary" id="exportAllExcel">Excel архив за всички години</button></div>
  <p class="k" id="reportStatus" aria-live="polite"></p>
 </section>
+<section class="panel" id="statisticsPanel">
+ <h2>Разширена статистика</h2>
+ <p class="k">Допълнителен анализ на валидните отчетни периоди за избраната година.</p>
+ <div class="grid">
+  <div class="card"><div class="k">Най-високо месечно потребление</div><div class="v" id="statMax">—</div><div class="k" id="statMaxMonth"></div></div>
+  <div class="card"><div class="k">Най-ниско месечно потребление</div><div class="v" id="statMin">—</div><div class="k" id="statMinMonth"></div></div>
+  <div class="card"><div class="k">Медиана на период</div><div class="v" id="statMedian">—</div></div>
+  <div class="card"><div class="k">Стандартно отклонение</div><div class="v" id="statDeviation">—</div></div>
+  <div class="card"><div class="k">Дял на T1</div><div class="v" id="statT1Share">—</div></div>
+  <div class="card"><div class="k">Дял на T2</div><div class="v" id="statT2Share">—</div></div>
+ </div>
+ <h3 style="margin-top:20px">Месечно потребление — T1 и T2</h3>
+ <canvas id="advancedChart" width="960" height="300" aria-label="Разширена графика на месечното потребление по тарифи"></canvas>
+ <p class="k" id="statsNote">Статистиката ще се появи след въвеждане на достатъчно показания.</p>
+</section>
 <footer>Мониторинг на потреблението на електроенергия по месец за цялата година.</footer>
 </main>
 </div>
@@ -495,6 +510,7 @@ function render(){
   $("latestCost").innerHTML=latestCost!==null?fmt(latestCost)+' <span class="unit">€</span>':"—";
   drawChart();
   renderForecast();
+  renderAdvancedStats();
 }
 function renderForecast(){
   const periods=[];
@@ -557,6 +573,53 @@ function drawChart(){
     });
   }
   ctx.fillStyle="#68768b";ctx.font="12px sans-serif";ctx.textAlign="center";months.forEach((m,i)=>ctx.fillText(m,x(i),h-13));ctx.textAlign="left";
+}
+
+function renderAdvancedStats(){
+ const periods=[];
+ for(let i=1;i<13;i++){
+  const a=consumption(i,"t1"),b=consumption(i,"t2");
+  if(a!==null&&b!==null&&a>=0&&b>=0)periods.push({month:months[i-1],t1:a,t2:b,total:a+b});
+ }
+ const ids=["statMax","statMin","statMedian","statDeviation","statT1Share","statT2Share"];
+ if(!periods.length){
+  ids.forEach(id=>$(id).textContent="—");
+  $("statMaxMonth").textContent="";$("statMinMonth").textContent="";
+  $("statsNote").textContent="Няма достатъчно последователни показания за статистика.";
+  drawAdvancedChart([]);return;
+ }
+ const sorted=periods.map(p=>p.total).sort((a,b)=>a-b);
+ const sum=sorted.reduce((a,b)=>a+b,0),mean=sum/sorted.length;
+ const median=sorted.length%2?sorted[(sorted.length-1)/2]:(sorted[sorted.length/2-1]+sorted[sorted.length/2])/2;
+ const deviation=Math.sqrt(sorted.reduce((acc,v)=>acc+Math.pow(v-mean,2),0)/sorted.length);
+ const max=periods.reduce((a,b)=>b.total>a.total?b:a),min=periods.reduce((a,b)=>b.total<a.total?b:a);
+ const t1=periods.reduce((a,p)=>a+p.t1,0),t2=periods.reduce((a,p)=>a+p.t2,0),all=t1+t2;
+ $("statMax").textContent=fmt(max.total)+" kWh";$("statMaxMonth").textContent=max.month;
+ $("statMin").textContent=fmt(min.total)+" kWh";$("statMinMonth").textContent=min.month;
+ $("statMedian").textContent=fmt(median)+" kWh";
+ $("statDeviation").textContent=fmt(deviation)+" kWh";
+ $("statT1Share").textContent=all?fmt(t1/all*100)+"%":"—";
+ $("statT2Share").textContent=all?fmt(t2/all*100)+"%":"—";
+ $("statsNote").textContent="Изчислено върху "+periods.length+" валидни периода. Средно: "+fmt(mean)+" kWh; общо: "+fmt(all)+" kWh. Медианата е средната стойност на подредените периоди; стандартното отклонение показва колко варира потреблението спрямо средното.";
+ drawAdvancedChart(periods);
+}
+function drawAdvancedChart(periods){
+ const c=$("advancedChart");if(!c)return;
+ const ctx=c.getContext("2d"),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);
+ if(!periods.length){ctx.fillStyle="#778397";ctx.font="17px sans-serif";ctx.fillText("Няма данни за графиката.",24,150);return;}
+ const max=Math.max(1,...periods.map(p=>p.total))*1.18,left=58,right=18,top=24,bottom=48,ph=h-top-bottom,pw=w-left-right;
+ ctx.font="12px sans-serif";ctx.strokeStyle="#e4eaf1";ctx.fillStyle="#68768b";
+ for(let j=0;j<=4;j++){const y=top+ph*j/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillText(fmt(max*(4-j)/4),4,y+4);}
+ const slot=pw/12,bw=Math.min(34,slot*.62);
+ for(let i=0;i<periods.length;i++){
+  const p=periods[i],x=left+pw*(i+.5)/12,base=top+ph,ha=p.t1/max*ph,hb=p.t2/max*ph;
+  ctx.fillStyle="#2f83c5";ctx.fillRect(x-bw/2,base-ha,bw,ha);
+  ctx.fillStyle="#f0a33a";ctx.fillRect(x-bw/2,base-ha-hb,bw,hb);
+  ctx.fillStyle="#68768b";ctx.textAlign="center";ctx.fillText(p.month,x,h-15);
+ }
+ ctx.textAlign="left";
+ ctx.fillStyle="#2f83c5";ctx.fillRect(w-190,8,10,10);ctx.fillStyle="#334155";ctx.fillText("T1",w-175,18);
+ ctx.fillStyle="#f0a33a";ctx.fillRect(w-130,8,10,10);ctx.fillStyle="#334155";ctx.fillText("T2",w-115,18);
 }
 function setupYears(){
   const y=$("yearSelect"),c1=$("compareYear1"),c2=$("compareYear2");
