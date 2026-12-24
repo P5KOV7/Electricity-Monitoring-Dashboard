@@ -750,8 +750,9 @@ function annualReportHtml(year,map){
 }
 async function exportAnnualPdf(){
  const status=$("reportStatus"),button=$("exportAnnualPdf");button.disabled=true;status.textContent="Подготвяне на годишния отчет...";
- try{const b=yearBounds(selectedYear);const {data:rs,error}=await sb.from("electricity_readings").select("id,t1,t2").gte("id",b[0]).lte("id",b[1]).order("id");if(error)throw error;const map={};(rs||[]).forEach(r=>map[rowIndex(Number(r.id),selectedYear)]={t1:Number(r.t1),t2:Number(r.t2)});const w=window.open("","_blank");if(!w)throw new Error("Браузърът блокира прозореца. Разреши изскачащите прозорци.");w.document.open();w.document.write(annualReportHtml(selectedYear,map));w.document.close();status.textContent="Отчетът е отворен за печат. Избери „Запази като PDF“.";
- }catch(e){status.textContent="Грешка: "+e.message;}finally{button.disabled=false;}
+ const w=window.open("","_blank");
+ try{if(!w)throw new Error("Браузърът блокира прозореца. Разреши изскачащите прозорци.");const b=yearBounds(selectedYear);const {data:rs,error}=await sb.from("electricity_readings").select("id,t1,t2").gte("id",b[0]).lte("id",b[1]).order("id");if(error)throw error;const map={};(rs||[]).forEach(r=>map[rowIndex(Number(r.id),selectedYear)]={t1:Number(r.t1),t2:Number(r.t2)});w.document.open();w.document.write(annualReportHtml(selectedYear,map));w.document.close();status.textContent="Отчетът е отворен за печат. Избери „Запази като PDF“.";
+ }catch(e){if(w)w.close();status.textContent="Грешка: "+e.message;}finally{button.disabled=false;}
 }
 async function exportAllYearsExcel(){
  const status=$("reportStatus"),button=$("exportAllExcel");if(!window.XLSX){status.textContent="Excel библиотеката не е заредена. Провери интернет връзката.";return;}button.disabled=true;status.textContent="Зареждане на всички години...";
