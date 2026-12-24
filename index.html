@@ -146,24 +146,6 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 </section>
 
 <section class="panel">
- <h2>Сравнение между две години</h2>
- <div class="grid compare-grid">
-  <div>
-   <label for="compareYear1">Първа година</label>
-   <select id="compareYear1" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select>
-  </div>
-  <div>
-   <label for="compareYear2">Втора година</label>
-   <select id="compareYear2" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select>
-  </div>
-  <div><button class="secondary" id="compareBtn">Сравни годините</button></div>
- </div>
- <p class="k" id="compareResult">Избери две различни години, за да сравниш общото им потребление.</p>
- <div class="actions"><button class="secondary" id="compareMonthsBtn">Сравни по месеци</button></div>
- <div class="tablewrap" id="monthlyCompare" style="margin-top:12px"></div>
-</section>
-
-<section class="panel">
  <h2>История и месечен разход</h2>
  <div class="tablewrap">
   <table>
@@ -193,6 +175,24 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  </select>
  <canvas id="chart" width="960" height="280" aria-label="Графика на потреблението по отчетни периоди"></canvas>
  <p class="k">Графиката се обновява автоматично според избраната година и въведените показания.</p>
+</section>
+
+<section class="panel">
+ <h2>Сравнение между две години</h2>
+ <div class="grid compare-grid">
+  <div>
+   <label for="compareYear1">Първа година</label>
+   <select id="compareYear1" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select>
+  </div>
+  <div>
+   <label for="compareYear2">Втора година</label>
+   <select id="compareYear2" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select>
+  </div>
+  <div><button class="secondary" id="compareBtn">Сравни годините</button></div>
+ </div>
+ <p class="k" id="compareResult">Избери две различни години, за да сравниш общото им потребление.</p>
+ <div class="actions"><button class="secondary" id="compareMonthsBtn">Сравни по месеци</button></div>
+ <div class="tablewrap" id="monthlyCompare" style="margin-top:12px"></div>
 </section>
 
 <section class="panel">
