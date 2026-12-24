@@ -354,6 +354,15 @@ function subscribeRealtime(){
       if(payload.eventType==="DELETE")delete data[rowIndex(rawId,selectedYear)];
       else if(payload.new)data[rowIndex(rawId,selectedYear)]={t1:Number(payload.new.t1),t2:Number(payload.new.t2)};
       localStorage.setItem(key,JSON.stringify(data));render();setSyncStatus("Синхронизирано");
+    })
+    .on("postgres_changes",{event:"*",schema:"public",table:"electricity_tariffs"},payload=>{
+      const row=payload.new;
+      if(!row||row.user_id!==currentUser?.id)return;
+      tariffs={t1:Number(row.t1_price),t2:Number(row.t2_price)};
+      $("t1Price").value=String(tariffs.t1);
+      $("t2Price").value=String(tariffs.t2);
+      $("tariffMsg").textContent="Тарифите са обновени и синхронизирани.";
+      render();
     }).subscribe(status=>{
       if(status==="SUBSCRIBED")setSyncStatus("Онлайн синхронизация");
       else if(status==="CHANNEL_ERROR")setSyncStatus("Проблем със синхронизацията");
