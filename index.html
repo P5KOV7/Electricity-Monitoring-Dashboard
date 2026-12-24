@@ -22,6 +22,7 @@ h1{font-size:clamp(24px,4vw,34px);margin:0 0 6px}.sub{color:#617087;margin:0}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .entry-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 .compare-grid{grid-template-columns:repeat(2,minmax(0,1fr)) auto;align-items:end}
+.forecast-value{font-size:25px;font-weight:750;margin:6px 0}.forecast-note{font-size:13px;color:#68768b;line-height:1.5}
 select{max-width:100%}
 label{display:block;font-size:13px;color:#526078;margin-bottom:6px}
 input{width:100%;padding:11px 12px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;font-size:16px}
@@ -111,6 +112,12 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  <div class="card"><div class="k">Последен отчет</div><div class="v" id="latest" style="font-size:20px">Няма въведени данни</div></div>
 </div>
 
+<section class="panel" id="forecastPanel">
+ <h2>Прогноза за годишното потребление</h2>
+ <div class="forecast-value" id="forecastValue">—</div>
+ <p class="forecast-note" id="forecastNote">Прогнозата ще се изчисли след въвеждане на показания.</p>
+</section>
+
 <section class="panel">
  <h2>Въвеждане на показания</h2>
  <div class="grid entry-grid">
@@ -152,6 +159,8 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
   <div><button class="secondary" id="compareBtn">Сравни годините</button></div>
  </div>
  <p class="k" id="compareResult">Избери две различни години, за да сравниш общото им потребление.</p>
+ <div class="actions"><button class="secondary" id="compareMonthsBtn">Сравни по месеци</button></div>
+ <div class="tablewrap" id="monthlyCompare" style="margin-top:12px"></div>
 </section>
 
 <section class="panel">
@@ -362,6 +371,23 @@ function render(){
   $("average").innerHTML=fmt(count?total/count:null)+' <span class="unit">kWh</span>';
   $("latest").textContent=last;
   drawChart();
+  renderForecast();
+}
+function renderForecast(){
+  const periods=[];
+  for(let i=1;i<13;i++){
+    const a=consumption(i,"t1"),b=consumption(i,"t2");
+    if(a===null||b===null||a<0||b<0)break;
+    periods.push(a+b);
+  }
+  if(!periods.length){
+    $("forecastValue").textContent="Няма достатъчно данни";
+    $("forecastNote").textContent="Въведи поне начално и едно текущо показание, за да се изчисли ориентировъчна прогноза.";
+    return;
+  }
+  const actual=periods.reduce((s,v)=>s+v,0),average=actual/periods.length,forecast=average*12;
+  $("forecastValue").textContent=fmt(forecast)+" kWh";
+  $("forecastNote").textContent="На база "+periods.length+" от 12 отчетни периода. Натрупано досега: "+fmt(actual)+" kWh; средно: "+fmt(average)+" kWh на период. Прогнозата приема, че средното потребление ще се запази.";
 }
 function drawChart(){
   const c=$("chart"),ctx=c.getContext("2d"),w=c.width,h=c.height;
@@ -420,6 +446,7 @@ function setupYears(){
   });
   $("chartType").addEventListener("change",drawChart);
   $("compareBtn").addEventListener("click",compareSelectedYears);
+  $("compareMonthsBtn").addEventListener("click",compareMonthsByYear);
 }
 async function compareSelectedYears(){
   const first=Number($("compareYear1").value),second=Number($("compareYear2").value);
@@ -436,6 +463,48 @@ async function compareSelectedYears(){
   }
   const a=yearTotal(first),b=yearTotal(second),diff=a-b,pct=b===0?null:diff/b*100;
   $("compareResult").textContent=first+": "+fmt(a)+" kWh · "+second+": "+fmt(b)+" kWh · Разлика: "+fmt(diff)+" kWh"+(pct===null?"":" ("+fmt(pct)+"%)");
+}
+async function compareMonthsByYear(){
+  const first=Number($("compareYear1").value),second=Number($("compareYear2").value);
+  const target=$("monthlyCompare");
+  if(!Number.isInteger(first)||!Number.isInteger(second)||first<2027||second<2027||first===second){
+    target.textContent="Избери две различни години.";return;
+  }
+  $("compareMonthsBtn").disabled=true;
+  target.textContent="Зареждане на месечните данни...";
+  try{
+    const years=[first,second];
+    const bounds=years.map(year=>yearBounds(year));
+    const min=Math.min(...bounds.map(b=>b[0])),max=Math.max(...bounds.map(b=>b[1]));
+    const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2").gte("id",min).lte("id",max).order("id");
+    if(error)throw error;
+    const maps=years.map(year=>{
+      const map={};
+      (rows||[]).forEach(r=>{
+        const id=Number(r.id);
+        if(belongsToYear(id,year))map[rowIndex(id,year)]={t1:Number(r.t1),t2:Number(r.t2)};
+      });
+      return map;
+    });
+    let html="<table style='min-width:620px'><thead><tr><th>Месец</th><th>"+first+" (kWh)</th><th>"+second+" (kWh)</th><th>Разлика "+second+" − "+first+"</th></tr></thead><tbody>";
+    let count=0;
+    for(let i=1;i<13;i++){
+      const values=maps.map(map=>{
+        if(!map[i]||!map[i-1])return null;
+        const t1=map[i].t1-map[i-1].t1,t2=map[i].t2-map[i-1].t2;
+        return Number.isFinite(t1)&&Number.isFinite(t2)&&t1>=0&&t2>=0?t1+t2:null;
+      });
+      const delta=values[0]!==null&&values[1]!==null?values[1]-values[0]:null;
+      if(values.some(v=>v!==null))count++;
+      html+="<tr><td>"+months[i-1]+"</td><td>"+fmt(values[0])+"</td><td>"+fmt(values[1])+"</td><td>"+(delta===null?"—":(delta>0?"+":"")+fmt(delta)+" kWh")+"</td></tr>";
+    }
+    html+="</tbody></table>";
+    target.innerHTML=count?html:"<p class='k'>Няма достатъчно съпоставими месечни показания за избраните години.</p>";
+  }catch(error){
+    target.textContent="Грешка при месечното сравнение: "+error.message;
+  }finally{
+    $("compareMonthsBtn").disabled=false;
+  }
 }
 function download(name,content,type){
   const blob=new Blob([content],{type}),a=document.createElement("a");
