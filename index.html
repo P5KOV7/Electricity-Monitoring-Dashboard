@@ -451,6 +451,7 @@ function renderForecast(){
   if(!periods.length){
     $("forecastValue").textContent="Няма достатъчно данни";
     $("forecastNote").textContent="Въведи поне начално и едно текущо показание, за да се изчисли ориентировъчна прогноза.";
+    $("forecastCost").textContent="—";
     return;
   }
   const actual=periods.reduce((s,v)=>s+v,0),average=actual/periods.length,forecast=average*12;
