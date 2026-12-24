@@ -105,10 +105,10 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  </div>
 </header>
 
-<div class="notice"><b>Как се използва:</b> На 7 януари на избраната година въведи началните показания. След това на всяко 7-мо число въвеждай текущите показания за T1 и T2. Разходът се пресмята автоматично спрямо предходния отчет.</div>
-
-<div class="cards">
- <div class="card"><div class="k">Общо потребление за периода</div><div class="v" id="total">— <span class="unit">kWh</span></div></div>
+<section class="panel" id="forecastPanel">
+ <h2>Обобщение и прогноза за годишното потребление</h2>
+ <div class="cards">
+ <div class="card"><div class="k"><span id="totalLabel">Общо потребление за периода</span></div><div class="v" id="total">— <span class="unit">kWh</span></div></div>
  <div class="card"><div class="k">Средно на отчетен период</div><div class="v" id="average">— <span class="unit">kWh</span></div></div>
  <div class="card"><div class="k">Последен отчет</div><div class="v" id="latest" style="font-size:20px">Няма въведени данни</div></div>
 </div>
@@ -139,6 +139,14 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  </div>
  <p class="k" id="formmsg" aria-live="polite"></p>
 </section>
+ <div class="forecast-value" id="forecastValue">—</div>
+ <p class="forecast-note">Очаквано потребление за цялата година</p>
+ <p class="forecast-note" id="forecastNote">Прогнозата ще се изчисли след въвеждане на показания.</p>
+</section>
+
+<div class="notice"><b>Как се използва:</b> На 7 януари на избраната година въведи началните показания. След това на всяко 7-мо число въвеждай текущите показания за T1 и T2. Разходът се пресмята автоматично спрямо предходния отчет.</div>
+
+
 
 <section class="panel">
  <h2>История и месечен разход</h2>
@@ -207,11 +215,7 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  <div class="tablewrap" id="monthlyCompare" style="margin-top:12px"></div>
 </section>
 
-<section class="panel" id="forecastPanel">
- <h2>Прогноза за годишното потребление</h2>
- <div class="forecast-value" id="forecastValue">—</div>
- <p class="forecast-note" id="forecastNote">Прогнозата ще се изчисли след въвеждане на показания.</p>
-</section>
+
 
 <section class="panel" id="financePanel">
  <h2>Финансов анализ</h2>
@@ -507,6 +511,7 @@ function render(){
     body.appendChild(tr);
     if(sum!==null){total+=sum;count++;last=d+" · "+fmt(sum)+" kWh";if(cost!==null){annualCost+=cost;costCount++;latestCost=cost;}}
   });
+  $("totalLabel").textContent="Общо потребление за периода през "+selectedYear+" г.";
   $("total").innerHTML=fmt(count?total:null)+' <span class="unit">kWh</span>';
   $("average").innerHTML=fmt(count?total/count:null)+' <span class="unit">kWh</span>';
   $("latest").textContent=last;
