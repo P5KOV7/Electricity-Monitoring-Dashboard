@@ -226,6 +226,19 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  </div>
 </section>
 
+
+<section class="panel" id="controlPanel">
+ <h2>Контрол и известия</h2>
+ <div class="notice" id="reminderStatus">Проверка на следващия отчет...</div>
+ <div class="actions"><button class="secondary" id="enableNotifications">Разреши известия</button></div>
+ <p class="k" id="notificationStatus">Известието се проверява при отваряне на приложението. За надеждно известяване, когато приложението е затворено, е необходим отделен push сървър.</p>
+ <div id="usageAlerts" class="forecast-note" style="margin-top:12px">Няма установени предупреждения.</div>
+</section>
+<section class="panel" id="correctionPanel">
+ <h2>История на корекциите</h2>
+ <p class="k">Показва последните промени на вече записани показания за избраната година.</p>
+ <div class="tablewrap" id="correctionHistory"><p class="k">Зареждане...</p></div>
+</section>
 <footer>Мониторинг на потреблението на електроенергия по месец за цялата година.</footer>
 </main>
 </div>
@@ -343,6 +356,8 @@ async function startApp(){
   try{await loadCloud();subscribeRealtime();loadForm();}
   catch(error){setSyncStatus("Грешка при връзка");$("formmsg").textContent="Неуспешно зареждане: "+error.message;}
   await loadTariffs();
+  checkReadingReminder();
+  loadCorrectionHistory();
 }
 function subscribeRealtime(){
   if(channel)sb.removeChannel(channel);
@@ -376,6 +391,28 @@ $("save").onclick=async()=>{
   }
   if(i>0&&data[i-1]&&(a<num(data[i-1].t1)||b<num(data[i-1].t2))){
     if(!confirm("Ново показание е по-ниско от предходното. Възможна е корекция или смяна на електромера. Да се запази ли?"))return;
+  }
+  const prev=data[i-1];
+  if(i>0&&prev){
+    const newUse=(a-num(prev.t1))+(b-num(prev.t2));
+    const recent=[];
+    for(let p=Math.max(1,i-3);p<i;p++){
+      const x=consumption(p,"t1"),y=consumption(p,"t2");
+      if(x!==null&&y!==null&&x>=0&&y>=0)recent.push(x+y);
+    }
+    if(recent.length>=2){
+      const avg=recent.reduce((s,v)=>s+v,0)/recent.length;
+      if(newUse>avg*1.3&&newUse>0&&!confirm("Внимание: потреблението за този период е с повече от 30% над средното за последните отчетни периоди ("+fmt(newUse)+" kWh спрямо "+fmt(avg)+" kWh). Провери показанията. Да продължа ли?"))return;
+      if(newUse>avg*3&&newUse>0&&!confirm("Показанието изглежда необичайно високо — над три пъти скорошното средно. Сигурен ли си, че стойностите са правилни?"))return;
+    }
+  }
+  const previous=data[i];
+  if(previous&&(Number(previous.t1)!==a||Number(previous.t2)!==b)){
+    const {error:auditError}=await sb.from("electricity_reading_changes").insert({
+      user_id:currentUser.id,reading_year:selectedYear,period_index:i,
+      old_t1:Number(previous.t1),old_t2:Number(previous.t2),new_t1:a,new_t2:b
+    });
+    if(auditError){$("formmsg").textContent="Корекцията не е записана в историята. Провери таблицата electricity_reading_changes в Supabase. "+auditError.message;return;}
   }
   busy=true;$("save").disabled=true;$("formmsg").textContent="Записване...";
   const {error}=await sb.from("electricity_readings").upsert({id:rowId(selectedYear,i),t1:a,t2:b},{onConflict:"id"});
@@ -430,6 +467,8 @@ function periodCost(a,b){
   return a*tariffs.t1+b*tariffs.t2;
 }
 function render(){
+  renderUsageAlerts();
+  checkReadingReminder();
   const body=$("rows");body.innerHTML="";
   let total=0,count=0,last="Няма въведени данни",annualCost=0,costCount=0,latestCost=null;
   dates.forEach((d,i)=>{
@@ -530,6 +569,7 @@ function setupYears(){
   $("saveTariffs").addEventListener("click",saveTariffs);
   $("compareBtn").addEventListener("click",compareSelectedYears);
   $("compareMonthsBtn").addEventListener("click",compareMonthsByYear);
+  $("enableNotifications").addEventListener("click",enableReadingNotifications);
 }
 async function compareSelectedYears(){
   const first=Number($("compareYear1").value),second=Number($("compareYear2").value);
@@ -631,6 +671,68 @@ $("reset").onclick=async()=>{
   data={};persistLocal();loadForm();$("formmsg").textContent="Показанията за "+selectedYear+" г. са изтрити.";
 };
 
+
+
+function renderUsageAlerts(){
+  const warnings=[];
+  for(let i=1;i<13;i++){
+    if(!data[i]||!data[i-1])continue;
+    const a=consumption(i,"t1"),b=consumption(i,"t2");
+    if(a===null||b===null)continue;
+    if(a<0||b<0)warnings.push(labels[i]+": показание е по-ниско от предходното — провери за корекция или смяна на електромера.");
+    const recent=[];
+    for(let p=Math.max(1,i-3);p<i;p++){
+      const x=consumption(p,"t1"),y=consumption(p,"t2");
+      if(x!==null&&y!==null&&x>=0&&y>=0)recent.push(x+y);
+    }
+    const current=a+b;
+    if(recent.length>=2){
+      const avg=recent.reduce((s,v)=>s+v,0)/recent.length;
+      if(current>avg*1.3)warnings.push(labels[i]+": потреблението ("+fmt(current)+" kWh) е над 30% над скорошното средно ("+fmt(avg)+" kWh).");
+    }
+  }
+  $("usageAlerts").textContent=warnings.length?warnings.join(" "):"Няма установени необичайни стойности за наличните последователни периоди.";
+}
+function reminderDue(){
+  const now=new Date();
+  if(now.getFullYear()!==selectedYear||now.getDate()<7)return null;
+  const idx=now.getMonth();
+  if(data[idx])return null;
+  return {index:idx,date:dates[idx],label:labels[idx]};
+}
+function checkReadingReminder(){
+  const due=reminderDue();
+  if(!due){$("reminderStatus").textContent="Няма просрочен отчет за текущия месец в избраната година.";return;}
+  $("reminderStatus").textContent="Напомняне: въведи показанията за "+due.date+" ("+due.label+").";
+  if("Notification" in window&&Notification.permission==="granted"){
+    const stamp="electricity-reminder-"+selectedYear+"-"+due.index+"-"+new Date().toDateString();
+    if(!localStorage.getItem(stamp)){
+      new Notification("Електро мониторинг",{body:"Време е да въведеш показанията за "+due.date+"."});
+      localStorage.setItem(stamp,"1");
+    }
+  }
+}
+async function enableReadingNotifications(){
+  if(!("Notification" in window)){$("notificationStatus").textContent="Този браузър не поддържа известия.";return;}
+  const permission=await Notification.requestPermission();
+  $("notificationStatus").textContent=permission==="granted"?"Известията са разрешени. Напомнянето се проверява при отваряне на приложението.":"Разрешението за известия не е дадено.";
+  checkReadingReminder();
+}
+async function loadCorrectionHistory(){
+  const target=$("correctionHistory");
+  target.innerHTML="<p class='k'>Зареждане на историята...</p>";
+  try{
+    const {data:items,error}=await sb.from("electricity_reading_changes").select("period_index,old_t1,old_t2,new_t1,new_t2,changed_at").eq("reading_year",selectedYear).order("changed_at",{ascending:false}).limit(30);
+    if(error)throw error;
+    if(!items||!items.length){target.innerHTML="<p class='k'>Няма записани корекции за "+selectedYear+" г.</p>";return;}
+    let html="<table style='min-width:680px'><thead><tr><th>Дата на промяната</th><th>Отчетен период</th><th>Преди (T1 / T2)</th><th>След (T1 / T2)</th></tr></thead><tbody>";
+    items.forEach(item=>{
+      const when=new Date(item.changed_at).toLocaleString("bg-BG");
+      html+="<tr><td>"+when+"</td><td>"+dates[item.period_index]+"</td><td>"+fmt(Number(item.old_t1))+" / "+fmt(Number(item.old_t2))+"</td><td>"+fmt(Number(item.new_t1))+" / "+fmt(Number(item.new_t2))+"</td></tr>";
+    });
+    target.innerHTML=html+"</tbody></table>";
+  }catch(error){target.innerHTML="<p class='k'>Историята не може да се зареди. Провери дали е създадена таблицата electricity_reading_changes в Supabase. "+error.message+"</p>";}
+}
 
 /* Проверка дали потребителят вече е влязъл */
 async function init(){
