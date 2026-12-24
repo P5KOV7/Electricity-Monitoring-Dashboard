@@ -7,6 +7,7 @@
 <title>Електро мониторинг</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
 <style>
 :root{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#172033;background:#f4f7fb}
@@ -238,6 +239,12 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  <h2>История на корекциите</h2>
  <p class="k">Показва последните промени на вече записани показания за избраната година.</p>
  <div class="tablewrap" id="correctionHistory"><p class="k">Зареждане...</p></div>
+</section>
+<section class="panel" id="reportsPanel">
+ <h2>Годишни отчети и архив</h2>
+ <p class="k">Създай отчет за избраната година или Excel архив с всички налични години. Експортът включва записаните показания и изчисленото потребление.</p>
+ <div class="actions"><button class="secondary" id="exportAnnualPdf">Годишен отчет (PDF)</button><button class="secondary" id="exportAllExcel">Excel архив за всички години</button></div>
+ <p class="k" id="reportStatus" aria-live="polite"></p>
 </section>
 <footer>Мониторинг на потреблението на електроенергия по месец за цялата година.</footer>
 </main>
@@ -734,6 +741,26 @@ async function loadCorrectionHistory(){
   }catch(error){target.innerHTML="<p class='k'>Историята не може да се зареди. Провери дали е създадена таблицата electricity_reading_changes в Supabase. "+error.message+"</p>";}
 }
 
+
+function annualReportHtml(year,map){
+ const ds=makeDates(year);let t1=0,t2=0,count=0;
+ const rows=ds.map((date,i)=>{const x=map[i]||{},p=map[i-1];const a=i&&p&&x.t1!==undefined?x.t1-p.t1:null;const b=i&&p&&x.t2!==undefined?x.t2-p.t2:null;const ok=a!==null&&b!==null&&a>=0&&b>=0;if(ok){t1+=a;t2+=b;count++;}return "<tr><td>"+date+"</td><td>"+labels[i]+"</td><td>"+(x.t1??"—")+"</td><td>"+(x.t2??"—")+"</td><td>"+(ok?fmt(a):"—")+"</td><td>"+(ok?fmt(b):"—")+"</td><td>"+(ok?fmt(a+b):"—")+"</td></tr>";}).join("");
+ const total=t1+t2,cost=periodCost(t1,t2);
+ return "<!doctype html><html lang='bg'><meta charset='utf-8'><title>Електро мониторинг "+year+"</title><body onload='window.print()'><style>body{font:14px Arial;margin:24px;color:#172033}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #ccd6e3;padding:7px;text-align:right}th{background:#f1f5f9}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}.summary{display:flex;gap:20px;flex-wrap:wrap;margin:18px 0}</style><h1>Електро мониторинг — "+year+"</h1><p>Отчетен период: от 7-мо число до 7-мо число</p><div class='summary'><div>Общо: "+fmt(total)+" kWh</div><div>T1: "+fmt(t1)+" kWh</div><div>T2: "+fmt(t2)+" kWh</div><div>Валидни периоди: "+count+"</div>"+(cost===null?"":"<div>Ориентировъчна стойност: "+fmt(cost)+" €</div>")+"</div><table><thead><tr><th>Дата</th><th>Период</th><th>T1 показание</th><th>T2 показание</th><th>Разход T1</th><th>Разход T2</th><th>Общо kWh</th></tr></thead><tbody>"+rows+"</tbody></table><p>Стойността е ориентировъчна и използва текущите тарифи, ако са зададени.</p></body></html>";
+}
+async function exportAnnualPdf(){
+ const status=$("reportStatus"),button=$("exportAnnualPdf");button.disabled=true;status.textContent="Подготвяне на годишния отчет...";
+ try{const b=yearBounds(selectedYear);const {data:rs,error}=await sb.from("electricity_readings").select("id,t1,t2").gte("id",b[0]).lte("id",b[1]).order("id");if(error)throw error;const map={};(rs||[]).forEach(r=>map[rowIndex(Number(r.id),selectedYear)]={t1:Number(r.t1),t2:Number(r.t2)});const w=window.open("","_blank");if(!w)throw new Error("Браузърът блокира прозореца. Разреши изскачащите прозорци.");w.document.open();w.document.write(annualReportHtml(selectedYear,map));w.document.close();status.textContent="Отчетът е отворен за печат. Избери „Запази като PDF“.";
+ }catch(e){status.textContent="Грешка: "+e.message;}finally{button.disabled=false;}
+}
+async function exportAllYearsExcel(){
+ const status=$("reportStatus"),button=$("exportAllExcel");if(!window.XLSX){status.textContent="Excel библиотеката не е заредена. Провери интернет връзката.";return;}button.disabled=true;status.textContent="Зареждане на всички години...";
+ try{const {data:rs,error}=await sb.from("electricity_readings").select("id,t1,t2").order("id");if(error)throw error;const wb=XLSX.utils.book_new(),detail=[["Година","Отчетна дата","Период","T1 показание kWh","T2 показание kWh","Разход T1 kWh","Разход T2 kWh","Общо kWh"]],annual=[["Година","T1 общо kWh","T2 общо kWh","Общо kWh","Валидни периоди"]];
+ for(let y=2027;y<=2100;y++){const m={};(rs||[]).forEach(r=>{const id=Number(r.id);if(belongsToYear(id,y))m[rowIndex(id,y)]={t1:Number(r.t1),t2:Number(r.t2)};});let aSum=0,bSum=0,n=0;for(let i=0;i<13;i++){const x=m[i]||{},p=m[i-1],a=i&&p&&x.t1!==undefined?x.t1-p.t1:null,b=i&&p&&x.t2!==undefined?x.t2-p.t2:null,ok=a!==null&&b!==null&&a>=0&&b>=0;detail.push([y,makeDates(y)[i],labels[i],x.t1??"",x.t2??"",ok?a:"",ok?b:"",ok?a+b:""]);if(ok){aSum+=a;bSum+=b;n++;}}if(Object.keys(m).length)annual.push([y,aSum,bSum,aSum+bSum,n]);}
+ const d=XLSX.utils.aoa_to_sheet(detail),a=XLSX.utils.aoa_to_sheet(annual);d["!cols"]=[{wch:10},{wch:16},{wch:22},{wch:18},{wch:18},{wch:18},{wch:18},{wch:18}];a["!cols"]=[{wch:12},{wch:18},{wch:18},{wch:18},{wch:18}];XLSX.utils.book_append_sheet(wb,a,"Годишно обобщение");XLSX.utils.book_append_sheet(wb,d,"Всички показания");XLSX.writeFile(wb,"elektro_monitoring_all_years.xlsx");status.textContent="Excel архивът е създаден.";
+ }catch(e){status.textContent="Грешка: "+e.message;}finally{button.disabled=false;}
+}
+$("exportAnnualPdf").addEventListener("click",exportAnnualPdf);$("exportAllExcel").addEventListener("click",exportAllYearsExcel);
 /* Проверка дали потребителят вече е влязъл */
 async function init(){
   const {data:sessionData,error}=await sb.auth.getSession();
