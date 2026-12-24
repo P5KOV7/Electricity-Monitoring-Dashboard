@@ -1,0 +1,701 @@
+
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Дневник на електроенергията 2027</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#172033;background:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;padding:24px}.wrap{max-width:1050px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:clamp(24px,4vw,34px);margin:0 0 6px}.sub{color:#617087;margin:0}
+.pill{background:#e5f2ff;color:#15558a;padding:7px 11px;border-radius:20px;font-size:13px;font-weight:650}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+.card,.panel{background:white;border:1px solid #e3e9f1;border-radius:16px;padding:17px;box-shadow:0 3px 12px #17203308}
+.k{font-size:13px;color:#6b778c}.v{font-size:26px;font-weight:750;margin-top:5px}.unit{font-size:13px;color:#6b778c;font-weight:500}
+.panel{margin:14px 0}.panel h2{font-size:18px;margin:0 0 12px}
+.notice{background:#fff8e6;border:1px solid #f4dfaa;color:#76551a;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.45}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+label{display:block;font-size:13px;color:#526078;margin-bottom:6px}
+input{width:100%;padding:11px 12px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;font-size:16px}
+input:focus{outline:2px solid #9bc9f5;border-color:#3686c9}
+button{border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:650;cursor:pointer;background:#155e9a;color:white}
+button.secondary{background:#eaf1f8;color:#24415f}button.danger{background:#fff0f0;color:#a52b2b}
+button:disabled{opacity:.6;cursor:wait}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:720px}
+th,td{text-align:right;padding:11px 9px;border-bottom:1px solid #edf0f4;font-size:14px}
+th{color:#5d6a7e;font-weight:650;background:#f8fafc}th:first-child,td:first-child{text-align:left}
+td strong{font-weight:700}.muted{color:#8994a5}.good{color:#16734b;font-weight:700}
+canvas{width:100%;height:220px;display:block}
+footer{color:#718096;font-size:12px;text-align:center;padding:18px}
+.restore-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:10px 14px;
+  border-radius:10px;
+  cursor:pointer;
+  background:#eaf1f8;
+  color:#24415f;
+  font:inherit;
+  font-weight:650;
+  margin:0;
+  line-height:normal;
+}
+.restore-button input{
+  display:none;
+}
+
+/* Само допълненията за вход и синхронизация */
+.loginbox{max-width:440px;margin:65px auto}
+.loginbox h1{margin-bottom:8px}
+.loginbox label{margin-top:14px}
+.loginbox input{margin-top:6px}
+.loginbox button{margin-top:10px}
+.loginmsg{font-size:13px;color:#a52b2b;margin-top:12px;min-height:18px}
+.syncinfo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.syncstatus{font-size:12px;color:#16734b;background:#e8f6ef;padding:6px 10px;border-radius:20px}
+@media(max-width:650px){body{padding:14px}.cards{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.v{font-size:23px}}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+<!-- Екран за вход -->
+<section id="loginbox" class="card loginbox" style="display:none">
+  <h1>Дневник на електроенергията</h1>
+  <p class="sub">Влез в личния си профил, за да отвориш дневника.</p>
+
+  <label for="email">Имейл</label>
+  <input id="email" type="email" autocomplete="username" placeholder="Твоят имейл">
+
+  <label for="password">Парола</label>
+  <input id="password" type="password" autocomplete="current-password" placeholder="Парола">
+
+  <button id="loginbtn" onclick="login()">Вход</button>
+  <p id="loginmsg" class="loginmsg" aria-live="polite"></p>
+</section>
+
+<!-- Основният дневник -->
+<main id="diary" style="display:none">
+
+<header>
+ <div>
+   <h1>Дневник на електроенергията</h1>
+   <p class="sub">Отчетен период: от 7-мо число до 7-мо число · 2027</p>
+ </div>
+ <div class="syncinfo">
+   <span class="pill">T1 + T2 · kWh</span>
+   <span class="syncstatus" id="syncstatus">Свързване...</span>
+   <button class="secondary" onclick="logout()">Изход</button>
+ </div>
+</header>
+
+<div class="notice"><b>Как се използва:</b> На 07.01.2027 въведи началните показания. След това на всяко 7-мо число въвеждай текущите показания за T1 и T2. Разходът се пресмята автоматично спрямо предходния отчет.</div>
+
+<div class="cards">
+ <div class="card"><div class="k">Общо потребление за периода</div><div class="v" id="total">— <span class="unit">kWh</span></div></div>
+ <div class="card"><div class="k">Средно на отчетен период</div><div class="v" id="average">— <span class="unit">kWh</span></div></div>
+ <div class="card"><div class="k">Последен отчет</div><div class="v" id="latest" style="font-size:20px">Няма въведени данни</div></div>
+</div>
+
+<section class="panel">
+ <h2>Въвеждане на показания</h2>
+ <div class="grid">
+  <div>
+   <label for="date">Отчетна дата</label>
+   <select id="date" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select>
+  </div>
+  <div>
+   <label for="t1">Показание T1 (kWh)</label>
+   <input id="t1" type="number" min="0" step="0.1" placeholder="Напр. 1250.5">
+  </div>
+  <div>
+   <label for="t2">Показание T2 (kWh)</label>
+   <input id="t2" type="number" min="0" step="0.1" placeholder="Напр. 830.2">
+  </div>
+ </div>
+ <div class="actions">
+   <button id="save">Запази показанията</button>
+   <button class="secondary" id="clearform">Изчисти полетата</button>
+ </div>
+ <p class="k" id="formmsg" aria-live="polite"></p>
+</section>
+
+<section class="panel">
+ <h2>История и месечен разход</h2>
+ <div class="tablewrap">
+  <table>
+   <thead>
+    <tr>
+     <th>Отчетна дата</th>
+     <th>T1 показание</th>
+     <th>T2 показание</th>
+     <th>Разход T1</th>
+     <th>Разход T2</th>
+     <th>Общо</th>
+    </tr>
+   </thead>
+   <tbody id="rows"></tbody>
+  </table>
+ </div>
+</section>
+
+<section class="panel">
+ <h2>Потребление по отчетни периоди</h2>
+ <canvas id="chart" width="960" height="230" aria-label="Графика на месечното потребление"></canvas>
+ <p class="k">Графиката се попълва автоматично след въвеждане на поне две последователни показания.</p>
+</section>
+
+<section class="panel">
+ <h2>Данни и резервно копие</h2>
+ <p class="k">Данните се запазват онлайн в личния ти профил и се синхронизират между устройствата. Можеш допълнително да изтеглиш резервно копие.</p>
+ <div class="actions">
+  <button class="secondary" id="export">Изтегли CSV</button>
+  <button class="secondary" id="backup">Резервно копие (JSON)</button>
+  <label class="secondary restore-button">Възстанови копие
+  <input id="restore" type="file" accept=".json,application/json">
+</label>
+  <button class="danger" id="reset">Изтрий всички данни</button>
+ </div>
+</section>
+
+<footer>Личен дневник · Стойностите се въвеждат в kWh · Проверявай показанията преди запис.</footer>
+</main>
+</div>
+
+<script>
+/* Supabase настройки */
+const SUPABASE_URL = "https://efgdkdctgladcjaewrde.supabase.co";
+const SUPABASE_KEY = "sb_publishable_n7HyfvQGsHDoBFWy5foyyA_8jEs07Em";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+/* Оригиналните отчетни дати и периоди */
+const dates=["07.01.2027","07.02.2027","07.03.2027","07.04.2027","07.05.2027","07.06.2027","07.07.2027","07.08.2027","07.09.2027","07.10.2027","07.11.2027","07.12.2027","07.01.2028"];
+const labels=["Начално показание","Януари","Февруари","Март","Април","Май","Юни","Юли","Август","Септември","Октомври","Ноември","Декември"];
+
+const key="electricityDiary2027_v1";
+let data={};
+let currentUser=null;
+let channel=null;
+let busy=false;
+
+try {
+  data=JSON.parse(localStorage.getItem(key)||"{}")||{};
+} catch(e) {
+  data={};
+}
+
+const $=id=>document.getElementById(id);
+
+/* Попълване на датите */
+dates.forEach((d,i)=>{
+  let o=document.createElement("option");
+  o.value=i;
+  o.textContent=d+" — "+labels[i];
+  $("date").appendChild(o);
+});
+
+$("date").addEventListener("change",loadForm);
+
+function setSyncStatus(message) {
+  $("syncstatus").textContent=message;
+}
+
+function showDiary(visible) {
+  $("loginbox").style.display=visible?"none":"block";
+  $("diary").style.display=visible?"block":"none";
+}
+
+function loadForm() {
+  let i=+$("date").value;
+  let x=data[i]||{};
+  $("t1").value=x.t1??"";
+  $("t2").value=x.t2??"";
+  $("formmsg").textContent="";
+}
+
+function num(v) {
+  return v===undefined||v===null||v===""?null:Number(v);
+}
+
+function fmt(v) {
+  return v===null||!Number.isFinite(v)?"—":v.toLocaleString("bg-BG",{maximumFractionDigits:1});
+}
+
+function consumption(i,k) {
+  if(i===0||!data[i]||!data[i-1])return null;
+  let a=num(data[i][k]),b=num(data[i-1][k]);
+  return a===null||b===null?null:a-b;
+}
+
+function persistLocal() {
+  localStorage.setItem(key,JSON.stringify(data));
+  render();
+}
+
+/* Зареждане от Supabase */
+async function loadCloud() {
+  setSyncStatus("Зареждане...");
+
+  const {data:rows,error}=await sb
+    .from("electricity_readings")
+    .select("id,t1,t2")
+    .order("id");
+
+  if(error) throw error;
+
+  /* Ако облачната таблица е празна, прехвърляме старите локални данни */
+  if(rows.length===0) {
+    const localRows=Object.entries(data)
+      .filter(([id,v])=>
+        Number.isInteger(Number(id)) &&
+        Number(id)>=0 &&
+        Number(id)<dates.length &&
+        v &&
+        v.t1!==undefined &&
+        v.t2!==undefined
+      )
+      .map(([id,v])=>({
+        id:Number(id),
+        t1:Number(v.t1),
+        t2:Number(v.t2)
+      }));
+
+    if(localRows.length) {
+      const {error:insertError}=await sb
+        .from("electricity_readings")
+        .upsert(localRows,{onConflict:"id"});
+
+      if(insertError) throw insertError;
+    }
+  }
+
+  const {data:fresh,error:freshError}=await sb
+    .from("electricity_readings")
+    .select("id,t1,t2")
+    .order("id");
+
+  if(freshError) throw freshError;
+
+  data={};
+  fresh.forEach(row=>{
+    data[row.id]={
+      t1:Number(row.t1),
+      t2:Number(row.t2)
+    };
+  });
+
+  persistLocal();
+  setSyncStatus("Синхронизирано");
+}
+
+/* Вход */
+async function login() {
+  const email=$("email").value.trim();
+  const password=$("password").value;
+
+  if(!email||!password) {
+    $("loginmsg").textContent="Въведи имейл и парола.";
+    return;
+  }
+
+  $("loginbtn").disabled=true;
+  $("loginmsg").textContent="Влизане...";
+
+  const {data:result,error}=await sb.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  $("loginbtn").disabled=false;
+
+  if(error) {
+    $("loginmsg").textContent="Грешка при вход: "+error.message;
+    return;
+  }
+
+  currentUser=result.user;
+  $("loginmsg").textContent="";
+  await startApp();
+}
+
+/* Изход */
+async function logout() {
+  if(channel) {
+    await sb.removeChannel(channel);
+    channel=null;
+  }
+
+  await sb.auth.signOut();
+  currentUser=null;
+  showDiary(false);
+  $("password").value="";
+}
+
+/* Стартиране на дневника след вход */
+async function startApp() {
+  showDiary(true);
+
+  try {
+    await loadCloud();
+    subscribeRealtime();
+    loadForm();
+  } catch(error) {
+    setSyncStatus("Грешка при връзка");
+    $("formmsg").textContent="Неуспешно зареждане: "+error.message;
+  }
+}
+
+/* Автоматична синхронизация между устройствата */
+function subscribeRealtime() {
+  if(channel) sb.removeChannel(channel);
+
+  channel=sb.channel("electricity-diary-sync")
+    .on("postgres_changes",{
+      event:"*",
+      schema:"public",
+      table:"electricity_readings"
+    },payload=>{
+      if(payload.eventType==="DELETE") {
+        if(payload.old && payload.old.id!==undefined) {
+          delete data[payload.old.id];
+        }
+      } else if(payload.new && payload.new.id!==undefined) {
+        data[payload.new.id]={
+          t1:Number(payload.new.t1),
+          t2:Number(payload.new.t2)
+        };
+      }
+
+      localStorage.setItem(key,JSON.stringify(data));
+      render();
+      setSyncStatus("Синхронизирано");
+    })
+    .subscribe(status=>{
+      if(status==="SUBSCRIBED") {
+        setSyncStatus("Онлайн синхронизация");
+      } else if(status==="CHANNEL_ERROR") {
+        setSyncStatus("Проблем със синхронизацията");
+      }
+    });
+}
+
+/* Запис на показанията в облака */
+$("save").onclick=async()=>{
+  if(busy)return;
+
+  let i=+$("date").value;
+  let a=num($("t1").value);
+  let b=num($("t2").value);
+
+  if(a===null||b===null||a<0||b<0||
+     !Number.isFinite(a)||!Number.isFinite(b)) {
+    $("formmsg").textContent="Въведи валидни неотрицателни показания и за T1, и за T2.";
+    return;
+  }
+
+  if(i>0&&data[i-1]) {
+    if(a<num(data[i-1].t1)||b<num(data[i-1].t2)) {
+      if(!confirm("Ново показание е по-ниско от предходното. Възможна е корекция или смяна на електромера. Да се запази ли?"))return;
+    }
+  }
+
+  busy=true;
+  $("save").disabled=true;
+  $("formmsg").textContent="Записване...";
+
+  const {error}=await sb
+    .from("electricity_readings")
+    .upsert({id:i,t1:a,t2:b},{onConflict:"id"});
+
+  busy=false;
+  $("save").disabled=false;
+
+  if(error) {
+    $("formmsg").textContent="Грешка при запис: "+error.message;
+    return;
+  }
+
+  data[i]={t1:a,t2:b};
+  persistLocal();
+  $("formmsg").textContent="Показанията са запазени.";
+  setSyncStatus("Синхронизирано");
+};
+
+$("clearform").onclick=()=>{
+  $("t1").value="";
+  $("t2").value="";
+  $("formmsg").textContent="";
+};
+
+/* Оригиналното визуализиране на историята */
+function render() {
+  let body=$("rows");
+  body.innerHTML="";
+  let total=0,count=0,last="Няма въведени данни";
+
+  dates.forEach((d,i)=>{
+    let x=data[i]||{};
+    let r1=i?consumption(i,"t1"):null;
+    let r2=i?consumption(i,"t2"):null;
+    let sum=r1!==null&&r2!==null?r1+r2:null;
+
+    let tr=document.createElement("tr");
+    let vals=[
+      d+"<br><span class='muted'>"+labels[i]+"</span>",
+      fmt(num(x.t1)),
+      fmt(num(x.t2)),
+      fmt(r1),
+      fmt(r2),
+      sum===null?"—":fmt(sum)
+    ];
+
+    vals.forEach((v,j)=>{
+      let td=document.createElement("td");
+      td.innerHTML=j===0?v:(j===5?"<strong>"+v+"</strong>":v);
+      tr.appendChild(td);
+    });
+
+    body.appendChild(tr);
+
+    if(sum!==null) {
+      total+=sum;
+      count++;
+      last=d+" · "+fmt(sum)+" kWh";
+    }
+  });
+
+  $("total").innerHTML=fmt(count?total:null)+' <span class="unit">kWh</span>';
+  $("average").innerHTML=fmt(count?total/count:null)+' <span class="unit">kWh</span>';
+  $("latest").textContent=last;
+
+  drawChart();
+}
+
+/* Оригиналната графика */
+function drawChart() {
+  let c=$("chart"),ctx=c.getContext("2d"),w=c.width,h=c.height;
+  ctx.clearRect(0,0,w,h);
+
+  let vals=[];
+  for(let i=1;i<dates.length;i++) {
+    let a=consumption(i,"t1"),b=consumption(i,"t2");
+    vals.push(a!==null&&b!==null?a+b:null);
+  }
+
+  let valid=vals.filter(v=>v!==null&&v>=0);
+
+  if(!valid.length) {
+    ctx.fillStyle="#778397";
+    ctx.font="18px sans-serif";
+    ctx.fillText("Все още няма достатъчно показания за графика.",24,115);
+    return;
+  }
+
+  let max=Math.max(...valid,1)*1.15;
+  let left=48,right=18,top=18,bottom=38;
+  let plotW=w-left-right,plotH=h-top-bottom;
+
+  ctx.strokeStyle="#e4eaf1";
+  ctx.fillStyle="#68768b";
+  ctx.font="12px sans-serif";
+
+  for(let j=0;j<=4;j++) {
+    let y=top+plotH*j/4;
+    ctx.beginPath();
+    ctx.moveTo(left,y);
+    ctx.lineTo(w-right,y);
+    ctx.stroke();
+    ctx.fillText(fmt(max*(4-j)/4),4,y+4);
+  }
+
+  let slot=plotW/vals.length,bw=Math.min(38,slot*.58);
+
+  vals.forEach((v,i)=>{
+    if(v===null||v<0)return;
+
+    let bh=v/max*plotH;
+    let x=left+i*slot+(slot-bw)/2;
+    let y=top+plotH-bh;
+
+    ctx.fillStyle="#2f83c5";
+    ctx.fillRect(x,y,bw,bh);
+
+    ctx.fillStyle="#68768b";
+    ctx.textAlign="center";
+    ctx.fillText(
+      ["Ян","Фев","Мар","Апр","Май","Юни","Юли","Авг","Сеп","Окт","Ное","Дек"][i],
+      left+i*slot+slot/2,
+      h-12
+    );
+  });
+
+  ctx.textAlign="left";
+}
+
+/* Изтегляне на файл */
+function download(name,content,type) {
+  let blob=new Blob([content],{type});
+  let a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* CSV експорт */
+$("export").onclick=()=>{
+  let lines=[["Отчетна дата","Период","T1 показание kWh","T2 показание kWh","Разход T1 kWh","Разход T2 kWh","Общо kWh"]];
+
+  dates.forEach((d,i)=>{
+    let x=data[i]||{};
+    let a=consumption(i,"t1"),b=consumption(i,"t2");
+    lines.push([
+      d,labels[i],x.t1??"",x.t2??"",
+      a??"",b??"",a!==null&&b!==null?a+b:""
+    ]);
+  });
+
+  download(
+    "elektroenergiya_2027.csv",
+    "\ufeff"+lines.map(r=>r.join(";")).join("\n"),
+    "text/csv;charset=utf-8"
+  );
+};
+
+/* JSON резервно копие */
+$("backup").onclick=()=>{
+  download(
+    "elektroenergiya_2027_backup.json",
+    JSON.stringify(data,null,2),
+    "application/json"
+  );
+};
+
+/* Възстановяване на резервно копие */
+$("restore").onchange=async e=>{
+  let f=e.target.files[0];
+  if(!f)return;
+
+  try {
+    let x=JSON.parse(await f.text());
+
+    if(!x||typeof x!=="object"||Array.isArray(x)) {
+      throw new Error("Невалиден архив.");
+    }
+
+    let restored={};
+
+    for(const [id,value] of Object.entries(x)) {
+      const i=Number(id);
+
+      if(!Number.isInteger(i)||i<0||i>=dates.length||
+         !value||
+         !Number.isFinite(Number(value.t1))||
+         !Number.isFinite(Number(value.t2))||
+         Number(value.t1)<0||Number(value.t2)<0) {
+        throw new Error("Архивът съдържа невалидни показания.");
+      }
+
+      restored[i]={
+        t1:Number(value.t1),
+        t2:Number(value.t2)
+      };
+    }
+
+    if(!confirm("Възстановяването ще замени текущите показания. Да продължа ли?"))return;
+
+    $("formmsg").textContent="Възстановяване...";
+
+    const {error:deleteError}=await sb
+      .from("electricity_readings")
+      .delete()
+      .gte("id",0);
+
+    if(deleteError)throw deleteError;
+
+    const records=Object.entries(restored).map(([id,v])=>({
+      id:Number(id),
+      t1:v.t1,
+      t2:v.t2
+    }));
+
+    if(records.length) {
+      const {error}=await sb
+        .from("electricity_readings")
+        .upsert(records,{onConflict:"id"});
+
+      if(error)throw error;
+    }
+
+    data=restored;
+    persistLocal();
+    loadForm();
+    $("formmsg").textContent="Резервното копие е възстановено.";
+  } catch(err) {
+    alert("Грешка: "+err.message);
+  } finally {
+    e.target.value="";
+  }
+};
+
+/* Изтриване на всички данни */
+$("reset").onclick=async()=>{
+  if(!confirm("Сигурен ли си, че искаш да изтриеш всички записани показания?"))return;
+
+  $("reset").disabled=true;
+
+  const {error}=await sb
+    .from("electricity_readings")
+    .delete()
+    .gte("id",0);
+
+  $("reset").disabled=false;
+
+  if(error) {
+    alert("Грешка при изтриване: "+error.message);
+    return;
+  }
+
+  data={};
+  persistLocal();
+  loadForm();
+  $("formmsg").textContent="Всички данни са изтрити.";
+};
+
+/* Проверка дали потребителят вече е влязъл */
+async function init() {
+  const {data:sessionData,error}=await sb.auth.getSession();
+
+  if(error) {
+    showDiary(false);
+    $("loginmsg").textContent=error.message;
+    return;
+  }
+
+  if(sessionData.session) {
+    currentUser=sessionData.session.user;
+    await startApp();
+  } else {
+    showDiary(false);
+  }
+
+  sb.auth.onAuthStateChange((event,session)=>{
+    if(event==="SIGNED_OUT") {
+      currentUser=null;
+      showDiary(false);
+    }
+  });
+}
+
+init();
+</script>
+</body>
+</html>
