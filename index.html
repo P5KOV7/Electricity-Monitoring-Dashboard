@@ -85,8 +85,8 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
   <p id="loginmsg" class="loginmsg" aria-live="polite"></p>
 </section>
 
-<!-- Основният дневник -->
-<main id="diary" style="display:none">
+<!-- Основният мониторинг -->
+<main id="monitoring" style="display:none">
 
 <header>
  <div>
@@ -183,7 +183,7 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const dates=["07.01.2027","07.02.2027","07.03.2027","07.04.2027","07.05.2027","07.06.2027","07.07.2027","07.08.2027","07.09.2027","07.10.2027","07.11.2027","07.12.2027","07.01.2028"];
 const labels=["Начално показание","Януари","Февруари","Март","Април","Май","Юни","Юли","Август","Септември","Октомври","Ноември","Декември"];
 
-const key="electricityDiary2027_v1";
+const key="electricitymonitoring2027_v1";
 let data={};
 let currentUser=null;
 let channel=null;
@@ -211,9 +211,9 @@ function setSyncStatus(message) {
   $("syncstatus").textContent=message;
 }
 
-function showDiary(visible) {
+function showmonitoring(visible) {
   $("loginbox").style.display=visible?"none":"block";
-  $("diary").style.display=visible?"block":"none";
+  $("monitoring").style.display=visible?"block":"none";
 }
 
 function loadForm() {
@@ -338,13 +338,13 @@ async function logout() {
 
   await sb.auth.signOut();
   currentUser=null;
-  showDiary(false);
+  showmonitoring(false);
   $("password").value="";
 }
 
-/* Стартиране на дневника след вход */
+/* Стартиране на мониторинга след вход */
 async function startApp() {
-  showDiary(true);
+  showmonitoring(true);
 
   try {
     await loadCloud();
@@ -360,7 +360,7 @@ async function startApp() {
 function subscribeRealtime() {
   if(channel) sb.removeChannel(channel);
 
-  channel=sb.channel("electricity-diary-sync")
+  channel=sb.channel("electricity-monitoring-sync")
     .on("postgres_changes",{
       event:"*",
       schema:"public",
@@ -678,7 +678,7 @@ async function init() {
   const {data:sessionData,error}=await sb.auth.getSession();
 
   if(error) {
-    showDiary(false);
+    showmonitoring(false);
     $("loginmsg").textContent=error.message;
     return;
   }
@@ -687,13 +687,13 @@ async function init() {
     currentUser=sessionData.session.user;
     await startApp();
   } else {
-    showDiary(false);
+    showmonitoring(false);
   }
 
   sb.auth.onAuthStateChange((event,session)=>{
     if(event==="SIGNED_OUT") {
       currentUser=null;
-      showDiary(false);
+      showmonitoring(false);
     }
   });
 }
