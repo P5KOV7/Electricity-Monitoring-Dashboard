@@ -5,13 +5,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Електро мониторинг</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("electricityMonitoringTheme")==="dark"?"dark":"light";}catch(e){}</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
 <style>
-:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#172033;background:#f4f7fb}
-*{box-sizing:border-box}body{margin:0;padding:24px}.wrap{max-width:1050px;margin:auto}
+:root{color-scheme:light;--page-bg:#f4f7fb;--surface:#fff;--surface-soft:#f8fafc;--text:#172033;--muted:#6b778c;--muted-strong:#617087;--border:#e3e9f1;--border-soft:#edf0f4;--field-bg:#fff;--field-border:#ccd6e3;--table-head:#f8fafc;--button-soft:#eaf1f8;--button-soft-text:#24415f;--pill-bg:#e5f2ff;--pill-text:#15558a;--notice-bg:#fff8e6;--notice-border:#f4dfaa;--notice-text:#76551a;--success-bg:#e8f6ef;--success-text:#16734b;--danger-bg:#fff0f0;--danger-text:#a52b2b;--shadow:0 3px 12px #17203308;--chart-grid:#e4eaf1;--chart-text:#68768b;--chart-text-strong:#334155;--chart-empty:#778397;--chart-t1:#2f83c5;--chart-t2:#f0a33a;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--text);background:var(--page-bg)}
+:root[data-theme="dark"]{color-scheme:dark;--page-bg:#101722;--surface:#1a2533;--surface-soft:#202d3d;--text:#e7edf5;--muted:#a5b2c3;--muted-strong:#b5c1d0;--border:#344356;--border-soft:#2b394b;--field-bg:#15202d;--field-border:#43546a;--table-head:#202d3d;--button-soft:#2a3a4e;--button-soft-text:#d9e6f5;--pill-bg:#203d59;--pill-text:#b9ddff;--notice-bg:#3a3020;--notice-border:#66502c;--notice-text:#f2d69a;--success-bg:#1d3b32;--success-text:#91e0bd;--danger-bg:#442a30;--danger-text:#ffb6bf;--shadow:0 3px 14px #0005;--chart-grid:#354457;--chart-text:#a5b2c3;--chart-text-strong:#d4deea;--chart-empty:#a5b2c3;--chart-t1:#55a9e8;--chart-t2:#f2b85c}
+*{box-sizing:border-box}body{margin:0;padding:24px;background:var(--page-bg);color:var(--text);transition:background-color .2s,color .2s}.wrap{max-width:1050px;margin:auto}
+.card,.panel{background:var(--surface);border-color:var(--border);box-shadow:var(--shadow);color:var(--text)}
+.sub{color:var(--muted-strong)}.k,.unit,.forecast-note,.chart-caption{color:var(--muted)}
+label{color:var(--muted-strong)}
+input,select{background:var(--field-bg)!important;color:var(--text)!important;border-color:var(--field-border)!important}
+input::placeholder{color:var(--muted)}
+input:focus,select:focus{outline-color:#579bd5}
+.pill{background:var(--pill-bg);color:var(--pill-text)}
+button.secondary,.restore-button{background:var(--button-soft);color:var(--button-soft-text)}
+button.danger{background:var(--danger-bg);color:var(--danger-text)}
+.notice{background:var(--notice-bg);border-color:var(--notice-border);color:var(--notice-text)}
+.syncstatus{background:var(--success-bg);color:var(--success-text)}
+table th,table td{border-bottom-color:var(--border-soft)}
+table th{background:var(--table-head);color:var(--muted-strong)}
+.chart-block{background:var(--surface-soft);border-color:var(--border)}
+.chart-block h3,.stats-block h3{color:var(--chart-text-strong)}
+footer{color:var(--muted)}
+.theme-toggle{white-space:nowrap}
 header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
 h1{font-size:clamp(24px,4vw,34px);margin:0 0 6px}.sub{color:#617087;margin:0}
 .pill{background:#e5f2ff;color:#15558a;padding:7px 11px;border-radius:20px;font-size:13px;font-weight:650}
@@ -125,6 +144,7 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  <div class="syncinfo">
    <span class="pill">T1 + T2</span>
    <span class="syncstatus" id="syncstatus">Свързване...</span>
+   <button class="secondary theme-toggle" id="themeToggle" type="button" aria-pressed="false">🌙 Тъмна тема</button>
    <button class="secondary" onclick="logout()">Изход</button>
  </div>
 </header>
@@ -359,6 +379,14 @@ function populateDates(){
   });
 }
 function setSyncStatus(message){$("syncstatus").textContent=message;}
+function applyTheme(theme,save=true){
+  const chosen=theme==="dark"?"dark":"light";
+  document.documentElement.dataset.theme=chosen;
+  const button=$("themeToggle");
+  if(button){button.textContent=chosen==="dark"?"☀️ Светла тема":"🌙 Тъмна тема";button.setAttribute("aria-pressed",String(chosen==="dark"));}
+  if(save){try{localStorage.setItem("electricityMonitoringTheme",chosen);}catch(e){}}
+  if($("chart")){drawChart();renderAdvancedStats();}
+}
 function showmonitoring(visible){
   $("loginbox").style.display=visible?"none":"block";
   $("monitoring").style.display=visible?"block":"none";
@@ -597,14 +625,14 @@ function drawChart(){
   const type=$("chartType").value;
   const valid=vals.filter(v=>v.a!==null&&v.b!==null&&v.a>=0&&v.b>=0);
   ctx.font="12px system-ui,sans-serif";
-  if(!valid.length){ctx.fillStyle="#778397";ctx.textAlign="center";ctx.fillText("Все още няма достатъчно показания за графика.",w/2,h/2);ctx.textAlign="left";return;}
+  if(!valid.length){ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-empty").trim();ctx.textAlign="center";ctx.fillText("Все още няма достатъчно показания за графика.",w/2,h/2);ctx.textAlign="left";return;}
   if(type==="pie"){
     const a=valid.reduce((sum,v)=>sum+v.a,0),b=valid.reduce((sum,v)=>sum+v.b,0),sum=a+b;
-    if(sum<=0){ctx.fillStyle="#778397";ctx.textAlign="center";ctx.fillText("Няма положително потребление за кръговата графика.",w/2,h/2);ctx.textAlign="left";return;}
+    if(sum<=0){ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-empty").trim();ctx.textAlign="center";ctx.fillText("Няма положително потребление за кръговата графика.",w/2,h/2);ctx.textAlign="left";return;}
     const compact=w<520,cx=compact?w*.34:w*.36,cy=h/2,r=Math.min(compact?Math.min(w*.25,92):112,h*.36);
     let angle=-Math.PI/2;
-    [[a,"#2f83c5"],[b,"#f0a33a"]].forEach(pair=>{const end=angle+pair[0]/sum*Math.PI*2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,angle,end);ctx.closePath();ctx.fillStyle=pair[1];ctx.fill();angle=end;});
-    ctx.font=compact?"12px system-ui,sans-serif":"14px system-ui,sans-serif";ctx.fillStyle="#334155";ctx.textAlign="left";
+    [[a,getComputedStyle(document.documentElement).getPropertyValue("--chart-t1").trim()],[b,getComputedStyle(document.documentElement).getPropertyValue("--chart-t2").trim()]].forEach(pair=>{const end=angle+pair[0]/sum*Math.PI*2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,angle,end);ctx.closePath();ctx.fillStyle=pair[1];ctx.fill();angle=end;});
+    ctx.font=compact?"12px system-ui,sans-serif":"14px system-ui,sans-serif";ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-text-strong").trim();ctx.textAlign="left";
     const tx=compact?w*.64:w*.66;
     ctx.fillText("T1: "+fmt(a)+" kWh",tx,cy-16);
     ctx.fillText(fmt(a/sum*100)+"%",tx,cy+2);
@@ -614,14 +642,14 @@ function drawChart(){
   }
   const max=Math.max(1,...vals.map(v=>v.a!==null&&v.b!==null?Math.max(0,v.a+v.b):0))*1.18;
   const left=w<420?43:58,right=12,top=18,bottom=38,ph=h-top-bottom,pw=w-left-right;
-  ctx.strokeStyle="#e4eaf1";ctx.fillStyle="#68768b";ctx.textAlign="left";
+  ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-grid").trim();ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-text").trim();ctx.textAlign="left";
   for(let j=0;j<=4;j++){const y=top+ph*j/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillText(fmt(max*(4-j)/4),4,y+4);}
   const x=i=>left+pw*(i+.5)/12;
   if(type==="line"){
-    ctx.strokeStyle="#2f83c5";ctx.lineWidth=2.5;ctx.beginPath();let started=false;
+    ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-t1").trim();ctx.lineWidth=2.5;ctx.beginPath();let started=false;
     vals.forEach((v,i)=>{if(v.a===null||v.b===null||v.a<0||v.b<0){started=false;return;}const y=top+ph-(v.a+v.b)/max*ph;if(!started){ctx.moveTo(x(i),y);started=true;}else ctx.lineTo(x(i),y);});
     ctx.stroke();
-    vals.forEach((v,i)=>{if(v.a===null||v.b===null||v.a<0||v.b<0)return;const y=top+ph-(v.a+v.b)/max*ph;ctx.beginPath();ctx.arc(x(i),y,3.5,0,Math.PI*2);ctx.fillStyle="#2f83c5";ctx.fill();});
+    vals.forEach((v,i)=>{if(v.a===null||v.b===null||v.a<0||v.b<0)return;const y=top+ph-(v.a+v.b)/max*ph;ctx.beginPath();ctx.arc(x(i),y,3.5,0,Math.PI*2);ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-t1").trim();ctx.fill();});
   }else{
     const slot=pw/12,bw=Math.max(5,Math.min(34,slot*.62));
     vals.forEach((v,i)=>{
@@ -629,14 +657,14 @@ function drawChart(){
       const base=top+ph;
       if(type==="stack"){
         const ha=v.a/max*ph,hb=v.b/max*ph;
-        ctx.fillStyle="#2f83c5";ctx.fillRect(x(i)-bw/2,base-ha,bw,ha);
-        ctx.fillStyle="#f0a33a";ctx.fillRect(x(i)-bw/2,base-ha-hb,bw,hb);
+        ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-t1").trim();ctx.fillRect(x(i)-bw/2,base-ha,bw,ha);
+        ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-t2").trim();ctx.fillRect(x(i)-bw/2,base-ha-hb,bw,hb);
       }else{
-        const hh=(v.a+v.b)/max*ph;ctx.fillStyle="#2f83c5";ctx.fillRect(x(i)-bw/2,base-hh,bw,hh);
+        const hh=(v.a+v.b)/max*ph;ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-t1").trim();ctx.fillRect(x(i)-bw/2,base-hh,bw,hh);
       }
     });
   }
-  ctx.fillStyle="#68768b";ctx.font=(w<420?"10px":"12px")+" system-ui,sans-serif";ctx.textAlign="center";
+  ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-text").trim();ctx.font=(w<420?"10px":"12px")+" system-ui,sans-serif";ctx.textAlign="center";
   months.forEach((m,i)=>ctx.fillText(m,x(i),h-12));ctx.textAlign="left";
 }
 
@@ -672,21 +700,21 @@ function renderAdvancedStats(){
 function drawAdvancedChart(periods){
  const c=$("advancedChart"),{ctx,w,h}=fitCanvas(c,c.parentElement.clientHeight||250);
  ctx.clearRect(0,0,w,h);
- if(!periods.length){ctx.fillStyle="#778397";ctx.font="15px system-ui,sans-serif";ctx.textAlign="center";ctx.fillText("Няма данни за графиката.",w/2,h/2);ctx.textAlign="left";return;}
+ if(!periods.length){ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-empty").trim();ctx.font="15px system-ui,sans-serif";ctx.textAlign="center";ctx.fillText("Няма данни за графиката.",w/2,h/2);ctx.textAlign="left";return;}
  const max=Math.max(1,...periods.map(p=>p.total))*1.18,left=w<420?43:58,right=12,top=22,bottom=38,ph=h-top-bottom,pw=w-left-right;
- ctx.font="12px system-ui,sans-serif";ctx.strokeStyle="#e4eaf1";ctx.fillStyle="#68768b";
+ ctx.font="12px system-ui,sans-serif";ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-grid").trim();ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-text").trim();
  for(let j=0;j<=4;j++){const y=top+ph*j/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillText(fmt(max*(4-j)/4),4,y+4);}
  const slot=pw/12,bw=Math.max(5,Math.min(34,slot*.62));
  for(const p of periods){
   const x=left+pw*(p.index+.5)/12,base=top+ph,ha=p.t1/max*ph,hb=p.t2/max*ph;
-  ctx.fillStyle="#2f83c5";ctx.fillRect(x-bw/2,base-ha,bw,ha);
-  ctx.fillStyle="#f0a33a";ctx.fillRect(x-bw/2,base-ha-hb,bw,hb);
+  ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-t1").trim();ctx.fillRect(x-bw/2,base-ha,bw,ha);
+  ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-t2").trim();ctx.fillRect(x-bw/2,base-ha-hb,bw,hb);
  }
- ctx.fillStyle="#68768b";ctx.font=(w<420?"10px":"12px")+" system-ui,sans-serif";ctx.textAlign="center";
+ ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-text").trim();ctx.font=(w<420?"10px":"12px")+" system-ui,sans-serif";ctx.textAlign="center";
  months.forEach((m,i)=>ctx.fillText(m,left+pw*(i+.5)/12,h-12));
  const legendY=10,legendX=Math.max(left+pw-116,left);
- ctx.fillStyle="#2f83c5";ctx.fillRect(legendX,legendY,9,9);ctx.fillStyle="#334155";ctx.textAlign="left";ctx.fillText("T1",legendX+13,legendY+9);
- ctx.fillStyle="#f0a33a";ctx.fillRect(legendX+48,legendY,9,9);ctx.fillStyle="#334155";ctx.fillText("T2",legendX+61,legendY+9);
+ ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-t1").trim();ctx.fillRect(legendX,legendY,9,9);ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-text-strong").trim();ctx.textAlign="left";ctx.fillText("T1",legendX+13,legendY+9);
+ ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-t2").trim();ctx.fillRect(legendX+48,legendY,9,9);ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--chart-text-strong").trim();ctx.fillText("T2",legendX+61,legendY+9);
  ctx.textAlign="left";
 }
 
@@ -704,6 +732,8 @@ function setupYears(){
       catch(e){setSyncStatus("Грешка при връзка");$("formmsg").textContent="Неуспешно зареждане: "+e.message;}
     }
   });
+  applyTheme(document.documentElement.dataset.theme||"light",false);
+  $("themeToggle").addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
   $("chartType").addEventListener("change",drawChart);
   window.addEventListener("resize",()=>{drawChart();renderAdvancedStats();});
   $("saveTariffs").addEventListener("click",saveTariffs);
