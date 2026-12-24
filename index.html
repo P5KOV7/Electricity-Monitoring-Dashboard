@@ -20,6 +20,9 @@ h1{font-size:clamp(24px,4vw,34px);margin:0 0 6px}.sub{color:#617087;margin:0}
 .panel{margin:14px 0}.panel h2{font-size:18px;margin:0 0 12px}
 .notice{background:#fff8e6;border:1px solid #f4dfaa;color:#76551a;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.45}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.entry-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.compare-grid{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+select{max-width:100%}
 label{display:block;font-size:13px;color:#526078;margin-bottom:6px}
 input{width:100%;padding:11px 12px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;font-size:16px}
 input:focus{outline:2px solid #9bc9f5;border-color:#3686c9}
@@ -60,7 +63,7 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 .loginmsg{font-size:13px;color:#a52b2b;margin-top:12px;min-height:18px}
 .syncinfo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .syncstatus{font-size:12px;color:#16734b;background:#e8f6ef;padding:6px 10px;border-radius:20px}
-@media(max-width:650px){body{padding:14px}.cards{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.v{font-size:23px}}
+@media(max-width:650px){body{padding:14px}.cards{grid-template-columns:1fr}.grid,.entry-grid,.compare-grid{grid-template-columns:1fr}.v{font-size:23px}}
 </style>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#24415f">
@@ -102,16 +105,6 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 
 <div class="notice"><b>Как се използва:</b> На 7 януари на избраната година въведи началните показания. След това на всяко 7-мо число въвеждай текущите показания за T1 и T2. Разходът се пресмята автоматично спрямо предходния отчет.</div>
 
-<section class="panel">
- <h2>Избор на отчетна година</h2>
- <div class="grid">
-  <div><label for="yearSelect">Година</label><select id="yearSelect" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select></div>
-  <div><label for="compareYear">Сравнение с година</label><select id="compareYear" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select></div>
-  <div style="display:flex;align-items:end"><button class="secondary" id="compareBtn">Сравни годините</button></div>
- </div>
- <p class="k" id="compareResult">Избери година, за да виждаш нейните отделни показания и обобщения.</p>
-</section>
-
 <div class="cards">
  <div class="card"><div class="k">Общо потребление за периода</div><div class="v" id="total">— <span class="unit">kWh</span></div></div>
  <div class="card"><div class="k">Средно на отчетен период</div><div class="v" id="average">— <span class="unit">kWh</span></div></div>
@@ -120,7 +113,11 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 
 <section class="panel">
  <h2>Въвеждане на показания</h2>
- <div class="grid">
+ <div class="grid entry-grid">
+  <div>
+   <label for="yearSelect">Отчетна година</label>
+   <select id="yearSelect" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select>
+  </div>
   <div>
    <label for="date">Отчетна дата</label>
    <select id="date" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select>
@@ -139,6 +136,18 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
    <button class="secondary" id="clearform">Изчисти полетата</button>
  </div>
  <p class="k" id="formmsg" aria-live="polite"></p>
+</section>
+
+<section class="panel">
+ <h2>Сравнение между две години</h2>
+ <div class="grid compare-grid">
+  <div>
+   <label for="compareYear">Сравни отчетната година с</label>
+   <select id="compareYear" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select>
+  </div>
+  <div><button class="secondary" id="compareBtn">Сравни годините</button></div>
+ </div>
+ <p class="k" id="compareResult">Избери друга година, за да сравниш общото потребление с отчетната година.</p>
 </section>
 
 <section class="panel">
