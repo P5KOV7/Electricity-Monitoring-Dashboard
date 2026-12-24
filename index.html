@@ -418,7 +418,7 @@ $("save").onclick=async()=>{
   const {error}=await sb.from("electricity_readings").upsert({id:rowId(selectedYear,i),t1:a,t2:b},{onConflict:"id"});
   busy=false;$("save").disabled=false;
   if(error){$("formmsg").textContent="Грешка при запис: "+error.message;return;}
-  data[i]={t1:a,t2:b};persistLocal();$("formmsg").textContent="Показанията са запазени.";setSyncStatus("Синхронизирано");
+  data[i]={t1:a,t2:b};persistLocal();loadCorrectionHistory();$("formmsg").textContent="Показанията са запазени.";setSyncStatus("Синхронизирано");
 };
 $("clearform").onclick=()=>{$("t1").value="";$("t2").value="";$("formmsg").textContent="";};
 
@@ -561,7 +561,7 @@ function setupYears(){
   y.addEventListener("change",async()=>{
     selectedYear=Number(y.value);loadLocalYear();populateDates();
     if(currentUser){
-      try{await loadCloud();loadForm();}
+      try{await loadCloud();loadForm();loadCorrectionHistory();}
       catch(e){setSyncStatus("Грешка при връзка");$("formmsg").textContent="Неуспешно зареждане: "+e.message;}
     }
   });
