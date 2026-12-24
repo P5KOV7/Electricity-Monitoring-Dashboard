@@ -37,6 +37,23 @@ th,td{text-align:right;padding:11px 9px;border-bottom:1px solid #edf0f4;font-siz
 th{color:#5d6a7e;font-weight:650;background:#f8fafc}th:first-child,td:first-child{text-align:left}
 td strong{font-weight:700}.muted{color:#8994a5}.good{color:#16734b;font-weight:700}
 canvas{width:100%;height:220px;display:block}
+.analytics-panel{padding:20px}
+.analytics-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.analytics-heading h2{margin-bottom:5px}
+.chart-picker{width:min(100%,340px)}
+.chart-picker label{margin-bottom:7px}
+.chart-block{margin-top:20px;padding:16px;background:#f8fafc;border:1px solid #e8edf4;border-radius:14px}
+.chart-block h3,.stats-block h3{font-size:15px;margin:0 0 12px;color:#334155}
+.chart-frame{width:100%;height:clamp(240px,34vw,320px);min-width:0;position:relative}
+.chart-frame canvas{width:100%;height:100%}
+.chart-caption{margin:10px 0 0;line-height:1.45}
+.stats-block{margin-top:22px}
+.stats-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.stats-grid .card{padding:14px;min-width:0}
+.stats-grid .v{font-size:clamp(19px,2.2vw,25px);overflow-wrap:anywhere}
+.chart-frame-secondary{height:clamp(220px,30vw,280px)}
+@media(max-width:760px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-panel{padding:15px}.chart-block{padding:12px}}
+@media(max-width:420px){.stats-grid{grid-template-columns:1fr}.chart-frame{height:245px}.chart-frame-secondary{height:230px}}
 footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 .restore-button{
   display:inline-flex;
@@ -168,33 +185,43 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  </div>
 </section>
 
-<section class="panel">
- <h2>Потребление по отчетни периоди</h2>
- <label for="chartType">Вид графика</label>
- <select id="chartType" style="width:100%;max-width:360px;padding:10px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white;margin-bottom:12px">
-  <option value="bar">Колонна — общо потребление</option>
-  <option value="line">Линейна — тенденция</option>
-  <option value="stack">Натрупана колонна — T1 и T2</option>
-  <option value="pie">Кръгова — дялове на T1 и T2</option>
- </select>
- <canvas id="chart" width="960" height="280" aria-label="Графика на потреблението по отчетни периоди"></canvas>
- <p class="k">Графиката се обновява автоматично според избраната година и въведените показания.</p>
-</section>
-
-<section class="panel" id="statisticsPanel">
- <h2>Разширена статистика</h2>
- <p class="k">Допълнителен анализ на валидните отчетни периоди за избраната година.</p>
- <div class="grid">
-  <div class="card"><div class="k">Най-високо месечно потребление</div><div class="v" id="statMax">—</div><div class="k" id="statMaxMonth"></div></div>
-  <div class="card"><div class="k">Най-ниско месечно потребление</div><div class="v" id="statMin">—</div><div class="k" id="statMinMonth"></div></div>
-  <div class="card"><div class="k">Медиана на период</div><div class="v" id="statMedian">—</div></div>
-  <div class="card"><div class="k">Стандартно отклонение</div><div class="v" id="statDeviation">—</div></div>
-  <div class="card"><div class="k">Дял на T1</div><div class="v" id="statT1Share">—</div></div>
-  <div class="card"><div class="k">Дял на T2</div><div class="v" id="statT2Share">—</div></div>
+<section class="panel analytics-panel" id="analyticsPanel">
+ <div class="analytics-heading">
+  <div>
+   <h2>Потребление и разширена статистика</h2>
+   <p class="k">Графики и статистически анализ за избраната отчетна година.</p>
+  </div>
+  <div class="chart-picker">
+   <label for="chartType">Вид на основната графика</label>
+   <select id="chartType" style="width:100%;padding:10px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white">
+    <option value="bar">Колонна — общо потребление</option>
+    <option value="line">Линейна — тенденция</option>
+    <option value="stack">Натрупана колонна — T1 и T2</option>
+    <option value="pie">Кръгова — дялове на T1 и T2</option>
+   </select>
+  </div>
  </div>
- <h3 style="margin-top:20px">Месечно потребление — T1 и T2</h3>
- <canvas id="advancedChart" width="960" height="300" aria-label="Разширена графика на месечното потребление по тарифи"></canvas>
- <p class="k" id="statsNote">Статистиката ще се появи след въвеждане на достатъчно показания.</p>
+ <div class="chart-block">
+  <h3>Потребление по отчетни периоди</h3>
+  <div class="chart-frame"><canvas id="chart" aria-label="Графика на потреблението по отчетни периоди"></canvas></div>
+  <p class="k chart-caption">Основната графика показва общото потребление или разпределението между T1 и T2 според избрания вид.</p>
+ </div>
+ <div class="stats-block" id="statisticsPanel">
+  <h3>Ключови статистически показатели</h3>
+  <div class="grid stats-grid">
+   <div class="card"><div class="k">Най-високо месечно потребление</div><div class="v" id="statMax">—</div><div class="k" id="statMaxMonth"></div></div>
+   <div class="card"><div class="k">Най-ниско месечно потребление</div><div class="v" id="statMin">—</div><div class="k" id="statMinMonth"></div></div>
+   <div class="card"><div class="k">Медиана на период</div><div class="v" id="statMedian">—</div></div>
+   <div class="card"><div class="k">Стандартно отклонение</div><div class="v" id="statDeviation">—</div></div>
+   <div class="card"><div class="k">Дял на T1</div><div class="v" id="statT1Share">—</div></div>
+   <div class="card"><div class="k">Дял на T2</div><div class="v" id="statT2Share">—</div></div>
+  </div>
+ </div>
+ <div class="chart-block secondary-chart">
+  <h3>Месечно потребление по тарифи</h3>
+  <div class="chart-frame chart-frame-secondary"><canvas id="advancedChart" aria-label="Натрупана графика на месечното потребление по тарифи"></canvas></div>
+  <p class="k chart-caption" id="statsNote">Статистиката ще се появи след въвеждане на достатъчно показания.</p>
+ </div>
 </section>
 
 <section class="panel">
@@ -542,35 +569,52 @@ function renderForecast(){
   const projectedCost=tariffs.t1!==null&&tariffs.t2!==null?(usedT1/periods.length*12*tariffs.t1+usedT2/periods.length*12*tariffs.t2):null;
   $("forecastCost").innerHTML=projectedCost!==null?fmt(projectedCost)+' <span class="unit">€</span>':"—";
 }
+function fitCanvas(canvas,cssHeight){
+  const width=Math.max(280,Math.floor(canvas.clientWidth||canvas.parentElement.clientWidth||960));
+  const height=cssHeight;
+  const ratio=Math.max(1,Math.min(3,window.devicePixelRatio||1));
+  canvas.width=Math.round(width*ratio);
+  canvas.height=Math.round(height*ratio);
+  const ctx=canvas.getContext("2d");
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  return {ctx,w:width,h:height};
+}
 function drawChart(){
-  const c=$("chart"),ctx=c.getContext("2d"),w=c.width,h=c.height;
+  const c=$("chart"),{ctx,w,h}=fitCanvas(c,c.parentElement.clientHeight||280);
   ctx.clearRect(0,0,w,h);
   const vals=Array.from({length:12},(_,i)=>({a:consumption(i+1,"t1"),b:consumption(i+1,"t2")}));
   const type=$("chartType").value;
   const valid=vals.filter(v=>v.a!==null&&v.b!==null&&v.a>=0&&v.b>=0);
-  if(!valid.length){ctx.fillStyle="#778397";ctx.font="18px sans-serif";ctx.fillText("Все още няма достатъчно показания за графика.",24,140);return;}
-  const max=Math.max(1,...vals.map(v=>Math.max(0,(v.a||0)+(v.b||0))))*1.18;
-  const left=55,right=20,top=22,bottom=42,ph=h-top-bottom,pw=w-left-right;
-  ctx.strokeStyle="#e4eaf1";ctx.fillStyle="#68768b";ctx.font="12px sans-serif";
+  ctx.font="12px system-ui,sans-serif";
+  if(!valid.length){ctx.fillStyle="#778397";ctx.textAlign="center";ctx.fillText("Все още няма достатъчно показания за графика.",w/2,h/2);ctx.textAlign="left";return;}
+  if(type==="pie"){
+    const a=valid.reduce((sum,v)=>sum+v.a,0),b=valid.reduce((sum,v)=>sum+v.b,0),sum=a+b;
+    if(sum<=0){ctx.fillStyle="#778397";ctx.textAlign="center";ctx.fillText("Няма положително потребление за кръговата графика.",w/2,h/2);ctx.textAlign="left";return;}
+    const compact=w<520,cx=compact?w*.34:w*.36,cy=h/2,r=Math.min(compact?Math.min(w*.25,92):112,h*.36);
+    let angle=-Math.PI/2;
+    [[a,"#2f83c5"],[b,"#f0a33a"]].forEach(pair=>{const end=angle+pair[0]/sum*Math.PI*2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,angle,end);ctx.closePath();ctx.fillStyle=pair[1];ctx.fill();angle=end;});
+    ctx.font=compact?"12px system-ui,sans-serif":"14px system-ui,sans-serif";ctx.fillStyle="#334155";ctx.textAlign="left";
+    const tx=compact?w*.64:w*.66;
+    ctx.fillText("T1: "+fmt(a)+" kWh",tx,cy-16);
+    ctx.fillText(fmt(a/sum*100)+"%",tx,cy+2);
+    ctx.fillText("T2: "+fmt(b)+" kWh",tx,cy+30);
+    ctx.fillText(fmt(b/sum*100)+"%",tx,cy+48);
+    return;
+  }
+  const max=Math.max(1,...vals.map(v=>v.a!==null&&v.b!==null?Math.max(0,v.a+v.b):0))*1.18;
+  const left=w<420?43:58,right=12,top=18,bottom=38,ph=h-top-bottom,pw=w-left-right;
+  ctx.strokeStyle="#e4eaf1";ctx.fillStyle="#68768b";ctx.textAlign="left";
   for(let j=0;j<=4;j++){const y=top+ph*j/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillText(fmt(max*(4-j)/4),4,y+4);}
   const x=i=>left+pw*(i+.5)/12;
-  if(type==="pie"){
-    const a=valid.reduce((s,v)=>s+v.a,0),b=valid.reduce((s,v)=>s+v.b,0),sum=a+b;
-    if(sum<=0){ctx.fillText("Няма положително потребление за кръговата графика.",24,140);return;}
-    let angle=-Math.PI/2;
-    [[a,"#2f83c5"],[b,"#f0a33a"]].forEach(pair=>{const end=angle+pair[0]/sum*Math.PI*2;ctx.beginPath();ctx.moveTo(w*.37,h/2);ctx.arc(w*.37,h/2,Math.min(105,h/2-12),angle,end);ctx.closePath();ctx.fillStyle=pair[1];ctx.fill();angle=end;});
-    ctx.fillStyle="#334155";ctx.font="14px sans-serif";ctx.textAlign="left";
-    ctx.fillText("T1: "+fmt(a)+" kWh ("+fmt(a/sum*100)+"%)",w*.67,h/2-8);
-    ctx.fillText("T2: "+fmt(b)+" kWh ("+fmt(b/sum*100)+"%)",w*.67,h/2+18);
-  }else if(type==="line"){
-    ctx.strokeStyle="#2f83c5";ctx.lineWidth=3;ctx.beginPath();let started=false;
-    vals.forEach((v,i)=>{if(v.a===null||v.b===null)return;const y=top+ph-(v.a+v.b)/max*ph;if(!started){ctx.moveTo(x(i),y);started=true;}else ctx.lineTo(x(i),y);});
+  if(type==="line"){
+    ctx.strokeStyle="#2f83c5";ctx.lineWidth=2.5;ctx.beginPath();let started=false;
+    vals.forEach((v,i)=>{if(v.a===null||v.b===null||v.a<0||v.b<0){started=false;return;}const y=top+ph-(v.a+v.b)/max*ph;if(!started){ctx.moveTo(x(i),y);started=true;}else ctx.lineTo(x(i),y);});
     ctx.stroke();
-    vals.forEach((v,i)=>{if(v.a===null||v.b===null)return;const y=top+ph-(v.a+v.b)/max*ph;ctx.beginPath();ctx.arc(x(i),y,4,0,Math.PI*2);ctx.fillStyle="#2f83c5";ctx.fill();});
+    vals.forEach((v,i)=>{if(v.a===null||v.b===null||v.a<0||v.b<0)return;const y=top+ph-(v.a+v.b)/max*ph;ctx.beginPath();ctx.arc(x(i),y,3.5,0,Math.PI*2);ctx.fillStyle="#2f83c5";ctx.fill();});
   }else{
-    const slot=pw/12,bw=Math.min(40,slot*.62);
+    const slot=pw/12,bw=Math.max(5,Math.min(34,slot*.62));
     vals.forEach((v,i)=>{
-      if(v.a===null||v.b===null)return;
+      if(v.a===null||v.b===null||v.a<0||v.b<0)return;
       const base=top+ph;
       if(type==="stack"){
         const ha=v.a/max*ph,hb=v.b/max*ph;
@@ -581,14 +625,15 @@ function drawChart(){
       }
     });
   }
-  ctx.fillStyle="#68768b";ctx.font="12px sans-serif";ctx.textAlign="center";months.forEach((m,i)=>ctx.fillText(m,x(i),h-13));ctx.textAlign="left";
+  ctx.fillStyle="#68768b";ctx.font=(w<420?"10px":"12px")+" system-ui,sans-serif";ctx.textAlign="center";
+  months.forEach((m,i)=>ctx.fillText(m,x(i),h-12));ctx.textAlign="left";
 }
 
 function renderAdvancedStats(){
  const periods=[];
  for(let i=1;i<13;i++){
   const a=consumption(i,"t1"),b=consumption(i,"t2");
-  if(a!==null&&b!==null&&a>=0&&b>=0)periods.push({month:months[i-1],t1:a,t2:b,total:a+b});
+  if(a!==null&&b!==null&&a>=0&&b>=0)periods.push({index:i-1,month:months[i-1],t1:a,t2:b,total:a+b});
  }
  const ids=["statMax","statMin","statMedian","statDeviation","statT1Share","statT2Share"];
  if(!periods.length){
@@ -612,24 +657,28 @@ function renderAdvancedStats(){
  $("statsNote").textContent="Изчислено върху "+periods.length+" валидни периода. Средно: "+fmt(mean)+" kWh; общо: "+fmt(all)+" kWh. Медианата е средната стойност на подредените периоди; стандартното отклонение показва колко варира потреблението спрямо средното.";
  drawAdvancedChart(periods);
 }
+
 function drawAdvancedChart(periods){
- const c=$("advancedChart");if(!c)return;
- const ctx=c.getContext("2d"),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);
- if(!periods.length){ctx.fillStyle="#778397";ctx.font="17px sans-serif";ctx.fillText("Няма данни за графиката.",24,150);return;}
- const max=Math.max(1,...periods.map(p=>p.total))*1.18,left=58,right=18,top=24,bottom=48,ph=h-top-bottom,pw=w-left-right;
- ctx.font="12px sans-serif";ctx.strokeStyle="#e4eaf1";ctx.fillStyle="#68768b";
+ const c=$("advancedChart"),{ctx,w,h}=fitCanvas(c,c.parentElement.clientHeight||250);
+ ctx.clearRect(0,0,w,h);
+ if(!periods.length){ctx.fillStyle="#778397";ctx.font="15px system-ui,sans-serif";ctx.textAlign="center";ctx.fillText("Няма данни за графиката.",w/2,h/2);ctx.textAlign="left";return;}
+ const max=Math.max(1,...periods.map(p=>p.total))*1.18,left=w<420?43:58,right=12,top=22,bottom=38,ph=h-top-bottom,pw=w-left-right;
+ ctx.font="12px system-ui,sans-serif";ctx.strokeStyle="#e4eaf1";ctx.fillStyle="#68768b";
  for(let j=0;j<=4;j++){const y=top+ph*j/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillText(fmt(max*(4-j)/4),4,y+4);}
- const slot=pw/12,bw=Math.min(34,slot*.62);
- for(let i=0;i<periods.length;i++){
-  const p=periods[i],x=left+pw*(i+.5)/12,base=top+ph,ha=p.t1/max*ph,hb=p.t2/max*ph;
+ const slot=pw/12,bw=Math.max(5,Math.min(34,slot*.62));
+ for(const p of periods){
+  const x=left+pw*(p.index+.5)/12,base=top+ph,ha=p.t1/max*ph,hb=p.t2/max*ph;
   ctx.fillStyle="#2f83c5";ctx.fillRect(x-bw/2,base-ha,bw,ha);
   ctx.fillStyle="#f0a33a";ctx.fillRect(x-bw/2,base-ha-hb,bw,hb);
-  ctx.fillStyle="#68768b";ctx.textAlign="center";ctx.fillText(p.month,x,h-15);
  }
+ ctx.fillStyle="#68768b";ctx.font=(w<420?"10px":"12px")+" system-ui,sans-serif";ctx.textAlign="center";
+ months.forEach((m,i)=>ctx.fillText(m,left+pw*(i+.5)/12,h-12));
+ const legendY=10,legendX=Math.max(left+pw-116,left);
+ ctx.fillStyle="#2f83c5";ctx.fillRect(legendX,legendY,9,9);ctx.fillStyle="#334155";ctx.textAlign="left";ctx.fillText("T1",legendX+13,legendY+9);
+ ctx.fillStyle="#f0a33a";ctx.fillRect(legendX+48,legendY,9,9);ctx.fillStyle="#334155";ctx.fillText("T2",legendX+61,legendY+9);
  ctx.textAlign="left";
- ctx.fillStyle="#2f83c5";ctx.fillRect(w-190,8,10,10);ctx.fillStyle="#334155";ctx.fillText("T1",w-175,18);
- ctx.fillStyle="#f0a33a";ctx.fillRect(w-130,8,10,10);ctx.fillStyle="#334155";ctx.fillText("T2",w-115,18);
 }
+
 function setupYears(){
   const y=$("yearSelect"),c1=$("compareYear1"),c2=$("compareYear2");
   for(let n=2027;n<=2100;n++){
@@ -645,6 +694,7 @@ function setupYears(){
     }
   });
   $("chartType").addEventListener("change",drawChart);
+  window.addEventListener("resize",()=>{drawChart();renderAdvancedStats();});
   $("saveTariffs").addEventListener("click",saveTariffs);
   $("compareBtn").addEventListener("click",compareSelectedYears);
   $("compareMonthsBtn").addEventListener("click",compareMonthsByYear);
