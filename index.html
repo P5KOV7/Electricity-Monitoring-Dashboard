@@ -173,6 +173,22 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  <p class="k">Графиката се обновява автоматично според избраната година и въведените показания.</p>
 </section>
 
+<section class="panel" id="statisticsPanel">
+ <h2>Разширена статистика</h2>
+ <p class="k">Допълнителен анализ на валидните отчетни периоди за избраната година.</p>
+ <div class="grid">
+  <div class="card"><div class="k">Най-високо месечно потребление</div><div class="v" id="statMax">—</div><div class="k" id="statMaxMonth"></div></div>
+  <div class="card"><div class="k">Най-ниско месечно потребление</div><div class="v" id="statMin">—</div><div class="k" id="statMinMonth"></div></div>
+  <div class="card"><div class="k">Медиана на период</div><div class="v" id="statMedian">—</div></div>
+  <div class="card"><div class="k">Стандартно отклонение</div><div class="v" id="statDeviation">—</div></div>
+  <div class="card"><div class="k">Дял на T1</div><div class="v" id="statT1Share">—</div></div>
+  <div class="card"><div class="k">Дял на T2</div><div class="v" id="statT2Share">—</div></div>
+ </div>
+ <h3 style="margin-top:20px">Месечно потребление — T1 и T2</h3>
+ <canvas id="advancedChart" width="960" height="300" aria-label="Разширена графика на месечното потребление по тарифи"></canvas>
+ <p class="k" id="statsNote">Статистиката ще се появи след въвеждане на достатъчно показания.</p>
+</section>
+
 <section class="panel">
  <h2>Сравнение между две години</h2>
  <div class="grid compare-grid">
@@ -214,18 +230,7 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  <p class="forecast-note">Сумите са ориентировъчни: изчисляват се само по въведените цени за T1 и T2 и не включват фиксирани такси, мрежови компоненти, данъци или други начисления. При промяна на тарифите историческите периоди се преизчисляват по новите цени.</p>
 </section>
 
-<section class="panel">
- <h2>Данни и резервно копие</h2>
- <p class="k">Данните се запазват онлайн в личния ти профил и се синхронизират между устройствата. Можеш допълнително да изтеглиш резервно копие.</p>
- <div class="actions">
-  <button class="secondary" id="export">Изтегли CSV</button>
-  <button class="secondary" id="backup">Резервно копие (JSON)</button>
-  <label class="secondary restore-button">Възстанови копие
-  <input id="restore" type="file" accept=".json,application/json">
-</label>
-  <button class="danger" id="reset">Изтрий всички данни</button>
- </div>
-</section>
+
 
 
 <section class="panel" id="controlPanel">
@@ -246,21 +251,20 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  <div class="actions"><button class="secondary" id="exportAnnualPdf">Годишен отчет (PDF)</button><button class="secondary" id="exportAllExcel">Excel архив за всички години</button></div>
  <p class="k" id="reportStatus" aria-live="polite"></p>
 </section>
-<section class="panel" id="statisticsPanel">
- <h2>Разширена статистика</h2>
- <p class="k">Допълнителен анализ на валидните отчетни периоди за избраната година.</p>
- <div class="grid">
-  <div class="card"><div class="k">Най-високо месечно потребление</div><div class="v" id="statMax">—</div><div class="k" id="statMaxMonth"></div></div>
-  <div class="card"><div class="k">Най-ниско месечно потребление</div><div class="v" id="statMin">—</div><div class="k" id="statMinMonth"></div></div>
-  <div class="card"><div class="k">Медиана на период</div><div class="v" id="statMedian">—</div></div>
-  <div class="card"><div class="k">Стандартно отклонение</div><div class="v" id="statDeviation">—</div></div>
-  <div class="card"><div class="k">Дял на T1</div><div class="v" id="statT1Share">—</div></div>
-  <div class="card"><div class="k">Дял на T2</div><div class="v" id="statT2Share">—</div></div>
+
+<section class="panel">
+ <h2>Данни и резервно копие</h2>
+ <p class="k">Данните се запазват онлайн в личния ти профил и се синхронизират между устройствата. Можеш допълнително да изтеглиш резервно копие.</p>
+ <div class="actions">
+  <button class="secondary" id="export">Изтегли CSV</button>
+  <button class="secondary" id="backup">Резервно копие (JSON)</button>
+  <label class="secondary restore-button">Възстанови копие
+  <input id="restore" type="file" accept=".json,application/json">
+</label>
+  <button class="danger" id="reset">Изтрий всички данни</button>
  </div>
- <h3 style="margin-top:20px">Месечно потребление — T1 и T2</h3>
- <canvas id="advancedChart" width="960" height="300" aria-label="Разширена графика на месечното потребление по тарифи"></canvas>
- <p class="k" id="statsNote">Статистиката ще се появи след въвеждане на достатъчно показания.</p>
 </section>
+
 <footer>Мониторинг на потреблението на електроенергия по месец за цялата година.</footer>
 </main>
 </div>
