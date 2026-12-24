@@ -109,6 +109,10 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 .syncinfo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .syncstatus{font-size:12px;color:#16734b;background:#e8f6ef;padding:6px 10px;border-radius:20px}
 @media(max-width:650px){body{padding:14px}.cards{grid-template-columns:1fr}.grid,.entry-grid,.compare-grid{grid-template-columns:1fr}.v{font-size:23px}}
+
+:root[data-theme="dark"] button.secondary,:root[data-theme="dark"] .restore-button{background:var(--button-soft);color:var(--button-soft-text)}
+:root[data-theme="dark"] .syncstatus{background:var(--success-bg);color:var(--success-text)}
+:root[data-theme="dark"] .restore-button{border:1px solid var(--border)}
 </style>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#24415f">
