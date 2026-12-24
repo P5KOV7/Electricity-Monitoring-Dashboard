@@ -21,7 +21,7 @@ h1{font-size:clamp(24px,4vw,34px);margin:0 0 6px}.sub{color:#617087;margin:0}
 .notice{background:#fff8e6;border:1px solid #f4dfaa;color:#76551a;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.45}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .entry-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-.compare-grid{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.compare-grid{grid-template-columns:repeat(2,minmax(0,1fr)) auto;align-items:end}
 select{max-width:100%}
 label{display:block;font-size:13px;color:#526078;margin-bottom:6px}
 input{width:100%;padding:11px 12px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;font-size:16px}
@@ -142,12 +142,16 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  <h2>Сравнение между две години</h2>
  <div class="grid compare-grid">
   <div>
-   <label for="compareYear">Сравни отчетната година с</label>
-   <select id="compareYear" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select>
+   <label for="compareYear1">Първа година</label>
+   <select id="compareYear1" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select>
+  </div>
+  <div>
+   <label for="compareYear2">Втора година</label>
+   <select id="compareYear2" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select>
   </div>
   <div><button class="secondary" id="compareBtn">Сравни годините</button></div>
  </div>
- <p class="k" id="compareResult">Избери друга година, за да сравниш общото потребление с отчетната година.</p>
+ <p class="k" id="compareResult">Избери две различни години, за да сравниш общото им потребление.</p>
 </section>
 
 <section class="panel">
@@ -401,12 +405,12 @@ function drawChart(){
   ctx.fillStyle="#68768b";ctx.font="12px sans-serif";ctx.textAlign="center";months.forEach((m,i)=>ctx.fillText(m,x(i),h-13));ctx.textAlign="left";
 }
 function setupYears(){
-  const y=$("yearSelect"),c=$("compareYear");
+  const y=$("yearSelect"),c1=$("compareYear1"),c2=$("compareYear2");
   for(let n=2027;n<=2100;n++){
     const o=document.createElement("option");o.value=n;o.textContent=n;y.appendChild(o);
-    const p=o.cloneNode(true);c.appendChild(p);
+    c1.appendChild(o.cloneNode(true));c2.appendChild(o.cloneNode(true));
   }
-  y.value=String(selectedYear);c.value="2028";
+  y.value=String(selectedYear);c1.value="2027";c2.value="2028";
   y.addEventListener("change",async()=>{
     selectedYear=Number(y.value);loadLocalYear();populateDates();
     if(currentUser){
@@ -418,8 +422,8 @@ function setupYears(){
   $("compareBtn").addEventListener("click",compareSelectedYears);
 }
 async function compareSelectedYears(){
-  const other=Number($("compareYear").value);
-  if(!Number.isInteger(other)||other<2027||other===selectedYear){$("compareResult").textContent="Избери различна година за сравнение.";return;}
+  const first=Number($("compareYear1").value),second=Number($("compareYear2").value);
+  if(!Number.isInteger(first)||!Number.isInteger(second)||first<2027||second<2027||first===second){$("compareResult").textContent="Избери две различни години.";return;}
   $("compareResult").textContent="Изчисляване...";
   const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2");
   if(error){$("compareResult").textContent="Грешка при сравнение: "+error.message;return;}
@@ -430,8 +434,8 @@ async function compareSelectedYears(){
     for(let i=1;i<13;i++)if(map[i]&&map[i-1])sum+=(map[i].t1-map[i-1].t1)+(map[i].t2-map[i-1].t2);
     return sum;
   }
-  const a=yearTotal(selectedYear),b=yearTotal(other),diff=a-b,pct=b===0?null:diff/b*100;
-  $("compareResult").textContent=selectedYear+": "+fmt(a)+" kWh · "+other+": "+fmt(b)+" kWh · Разлика: "+fmt(diff)+" kWh"+(pct===null?"":" ("+fmt(pct)+"%)");
+  const a=yearTotal(first),b=yearTotal(second),diff=a-b,pct=b===0?null:diff/b*100;
+  $("compareResult").textContent=first+": "+fmt(a)+" kWh · "+second+": "+fmt(b)+" kWh · Разлика: "+fmt(diff)+" kWh"+(pct===null?"":" ("+fmt(pct)+"%)");
 }
 function download(name,content,type){
   const blob=new Blob([content],{type}),a=document.createElement("a");
