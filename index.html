@@ -152,7 +152,14 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 
 <section class="panel">
  <h2>Потребление по отчетни периоди</h2>
- <canvas id="chart" width="960" height="230" aria-label="Графика на месечното потребление"></canvas>
+ <label for="chartType">Вид графика</label>
+ <select id="chartType" style="width:100%;max-width:320px;padding:10px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white;margin-bottom:12px">
+  <option value="bar">Колонна — общо потребление</option>
+  <option value="line">Линейна — тенденция</option>
+  <option value="stack">Натрупана — T1 и T2</option>
+  <option value="pie">Кръгова — дялове T1 и T2</option>
+ </select>
+ <canvas id="chart" width="960" height="260" aria-label="Графика на месечното потребление"></canvas>
  <p class="k">Графиката се попълва автоматично след въвеждане на поне две последователни показания.</p>
 </section>
 
@@ -180,14 +187,20 @@ const SUPABASE_KEY = "sb_publishable_n7HyfvQGsHDoBFWy5foyyA_8jEs07Em";
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* Оригиналните отчетни дати и периоди */
-const dates=["07.01.2027","07.02.2027","07.03.2027","07.04.2027","07.05.2027","07.06.2027","07.07.2027","07.08.2027","07.09.2027","07.10.2027","07.11.2027","07.12.2027","07.01.2028"];
+const labels=["Начално показание","Януари","Февруари","Март","Април","Май","Юни","Юли","Август","Септември","Октомври","Ноември","Декември"];
+let selectedYear=2027;
+let dates=[];
+function makeDates(year){return Array.from({length:13},(_,i)=>{const d=new Date(year,i,7);return String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+"."+d.getFullYear();});}
+function rowId(year,index){return year===2027?index:year*100+index;}
+function rowYear(id){return id>=100000?Math.floor(id/100):2027;}
+function rowIndex(id){return id>=100000?id%100:id;}
 const labels=["Начално показание","Януари","Февруари","Март","Април","Май","Юни","Юли","Август","Септември","Октомври","Ноември","Декември"];
 
-const key="electricityDiary2027_v1";
+let key="electricityDiary2027_v1";
 let data={};
 let currentUser=null;
 let channel=null;
-let busy=false;
+let busy=false;\nlet allCloudRows=[];
 
 try {
   data=JSON.parse(localStorage.getItem(key)||"{}")||{};
@@ -243,62 +256,33 @@ function persistLocal() {
   render();
 }
 
-/* Зареждане от Supabase */
+/* Зареждане от Supabase: записите за всяка година имат собствен диапазон от ID */
 async function loadCloud() {
   setSyncStatus("Зареждане...");
-
-  const {data:rows,error}=await sb
-    .from("electricity_readings")
-    .select("id,t1,t2")
-    .order("id");
-
+  const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2").order("id");
   if(error) throw error;
-
-  /* Ако облачната таблица е празна, прехвърляме старите локални данни */
-  if(rows.length===0) {
-    const localRows=Object.entries(data)
-      .filter(([id,v])=>
-        Number.isInteger(Number(id)) &&
-        Number(id)>=0 &&
-        Number(id)<dates.length &&
-        v &&
-        v.t1!==undefined &&
-        v.t2!==undefined
-      )
-      .map(([id,v])=>({
-        id:Number(id),
-        t1:Number(v.t1),
-        t2:Number(v.t2)
-      }));
-
-    if(localRows.length) {
-      const {error:insertError}=await sb
-        .from("electricity_readings")
-        .upsert(localRows,{onConflict:"id"});
-
-      if(insertError) throw insertError;
-    }
+  const localRows=Object.entries(data).filter(([i,v])=>Number.isInteger(+i)&&+i>=0&&+i<13&&v&&v.t1!==undefined&&v.t2!==undefined)
+    .map(([i,v])=>({id:rowId(selectedYear,+i),t1:Number(v.t1),t2:Number(v.t2)}));
+  const existing=new Set(rows.map(r=>Number(r.id)));
+  const missing=localRows.filter(r=>!existing.has(r.id));
+  if(missing.length){
+    const {error:insertError}=await sb.from("electricity_readings").upsert(missing,{onConflict:"id"});
+    if(insertError) throw insertError;
   }
-
-  const {data:fresh,error:freshError}=await sb
-    .from("electricity_readings")
-    .select("id,t1,t2")
-    .order("id");
-
+  const {data:fresh,error:freshError}=await sb.from("electricity_readings").select("id,t1,t2").order("id");
   if(freshError) throw freshError;
-
   data={};
-  fresh.forEach(row=>{
-    data[row.id]={
-      t1:Number(row.t1),
-      t2:Number(row.t2)
-    };
+  fresh.forEach(r=>{
+    const id=Number(r.id);
+    if((selectedYear===2027&&id>=0&&id<13)||(selectedYear!==2027&&id>=selectedYear*100&&id<selectedYear*100+13)){
+      data[rowIndex(id)]={t1:Number(r.t1),t2:Number(r.t2)};
+    }
   });
-
+  allCloudRows=fresh;
   persistLocal();
   setSyncStatus("Синхронизирано");
 }
-
+let allCloudRows=[];
 /* Вход */
 async function login() {
   const email=$("email").value.trim();
@@ -416,7 +400,7 @@ $("save").onclick=async()=>{
 
   const {error}=await sb
     .from("electricity_readings")
-    .upsert({id:i,t1:a,t2:b},{onConflict:"id"});
+    .upsert({id:rowId(selectedYear,i),t1:a,t2:b},{onConflict:"id"});
 
   busy=false;
   $("save").disabled=false;
@@ -484,65 +468,63 @@ function render() {
 
 /* Оригиналната графика */
 function drawChart() {
-  let c=$("chart"),ctx=c.getContext("2d"),w=c.width,h=c.height;
+  const c=$("chart"),ctx=c.getContext("2d"),w=c.width,h=c.height;
   ctx.clearRect(0,0,w,h);
-
-  let vals=[];
-  for(let i=1;i<dates.length;i++) {
-    let a=consumption(i,"t1"),b=consumption(i,"t2");
-    vals.push(a!==null&&b!==null?a+b:null);
-  }
-
-  let valid=vals.filter(v=>v!==null&&v>=0);
-
-  if(!valid.length) {
-    ctx.fillStyle="#778397";
-    ctx.font="18px sans-serif";
-    ctx.fillText("Все още няма достатъчно показания за графика.",24,115);
-    return;
-  }
-
-  let max=Math.max(...valid,1)*1.15;
-  let left=48,right=18,top=18,bottom=38;
-  let plotW=w-left-right,plotH=h-top-bottom;
-
-  ctx.strokeStyle="#e4eaf1";
-  ctx.fillStyle="#68768b";
-  ctx.font="12px sans-serif";
-
-  for(let j=0;j<=4;j++) {
-    let y=top+plotH*j/4;
-    ctx.beginPath();
-    ctx.moveTo(left,y);
-    ctx.lineTo(w-right,y);
+  const vals=Array.from({length:12},(_,i)=>({a:consumption(i+1,"t1"),b:consumption(i+1,"t2")}));
+  const type=$("chartType")?.value||"bar";
+  const valid=vals.filter(v=>v.a!==null&&v.b!==null&&v.a>=0&&v.b>=0);
+  if(!valid.length){ctx.fillStyle="#778397";ctx.font="18px sans-serif";ctx.fillText("Все още няма достатъчно показания за графика.",24,125);return;}
+  const months=["Ян","Фев","Мар","Апр","Май","Юни","Юли","Авг","Сеп","Окт","Ное","Дек"];
+  const left=55,right=20,top=22,bottom=42,ph=h-top-bottom,pw=w-left-right;
+  const max=Math.max(1,...vals.map(v=>Math.max(0,(v.a||0)+(v.b||0))))*1.18;
+  ctx.strokeStyle="#e4eaf1";ctx.fillStyle="#68768b";ctx.font="12px sans-serif";
+  for(let j=0;j<=4;j++){const y=top+ph*j/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillText(fmt(max*(4-j)/4),4,y+4);}
+  const x=i=>left+pw*(i+.5)/12;
+  if(type==="pie"){
+    const a=valid.reduce((s,v)=>s+v.a,0),b=valid.reduce((s,v)=>s+v.b,0),sum=a+b;
+    if(sum<=0)return;
+    let angle=-Math.PI/2;
+    [[a,"#2f83c5"],[b,"#f0a33a"]].forEach(([v,color])=>{const end=angle+v/sum*Math.PI*2;ctx.beginPath();ctx.moveTo(w/2,h/2);ctx.arc(w/2,h/2,Math.min(95,h/2-12),angle,end);ctx.closePath();ctx.fillStyle=color;ctx.fill();angle=end;});
+    ctx.fillStyle="#334155";ctx.font="14px sans-serif";ctx.textAlign="left";
+    ctx.fillText("T1: "+fmt(a)+" kWh ("+fmt(a/sum*100)+"%)",w/2+110,h/2-8);
+    ctx.fillText("T2: "+fmt(b)+" kWh ("+fmt(b/sum*100)+"%)",w/2+110,h/2+18);
+  } else if(type==="line"){
+    ctx.strokeStyle="#2f83c5";ctx.lineWidth=3;ctx.beginPath();let started=false;
+    vals.forEach((v,i)=>{if(v.a===null||v.b===null)return;const y=top+ph-(v.a+v.b)/max*ph;if(!started){ctx.moveTo(x(i),y);started=true;}else ctx.lineTo(x(i),y);ctx.beginPath();ctx.arc(x(i),y,4,0,Math.PI*2);ctx.fillStyle="#2f83c5";ctx.fill();ctx.beginPath();});
     ctx.stroke();
-    ctx.fillText(fmt(max*(4-j)/4),4,y+4);
+  } else {
+    const slot=pw/12,bw=Math.min(40,slot*.62);
+    vals.forEach((v,i)=>{if(v.a===null||v.b===null)return;const base=top+ph;
+      if(type==="stack"){const ha=v.a/max*ph,hb=v.b/max*ph;ctx.fillStyle="#2f83c5";ctx.fillRect(x(i)-bw/2,base-ha,bw,ha);ctx.fillStyle="#f0a33a";ctx.fillRect(x(i)-bw/2,base-ha-hb,bw,hb);}
+      else{const hh=(v.a+v.b)/max*ph;ctx.fillStyle="#2f83c5";ctx.fillRect(x(i)-bw/2,base-hh,bw,hh);}
+    });
   }
-
-  let slot=plotW/vals.length,bw=Math.min(38,slot*.58);
-
-  vals.forEach((v,i)=>{
-    if(v===null||v<0)return;
-
-    let bh=v/max*plotH;
-    let x=left+i*slot+(slot-bw)/2;
-    let y=top+plotH-bh;
-
-    ctx.fillStyle="#2f83c5";
-    ctx.fillRect(x,y,bw,bh);
-
-    ctx.fillStyle="#68768b";
-    ctx.textAlign="center";
-    ctx.fillText(
-      ["Ян","Фев","Мар","Апр","Май","Юни","Юли","Авг","Сеп","Окт","Ное","Дек"][i],
-      left+i*slot+slot/2,
-      h-12
-    );
-  });
-
-  ctx.textAlign="left";
+  ctx.fillStyle="#68768b";ctx.font="12px sans-serif";ctx.textAlign="center";months.forEach((m,i)=>ctx.fillText(m,x(i),h-13));ctx.textAlign="left";
 }
-
+async function compareSelectedYears(){
+  const other=Number($("compareYear").value);
+  if(!Number.isInteger(other)||other<2027||other===selectedYear){$("compareResult").textContent="Избери друга година за сравнение.";return;}
+  const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2");
+  if(error){$("compareResult").textContent="Грешка при сравнение: "+error.message;return;}
+  function yearTotal(y){
+    const indexes=Array.from({length:13},(_,i)=>i),by={};
+    rows.forEach(r=>{const id=Number(r.id),belongs=y===2027?id>=0&&id<13:id>=y*100&&id<y*100+13;if(belongs)by[rowIndex(id)]={t1:Number(r.t1),t2:Number(r.t2)};});
+    let total=0;for(let i=1;i<13;i++)if(by[i]&&by[i-1])total+=(by[i].t1-by[i-1].t1)+(by[i].t2-by[i-1].t2);
+    return total;
+  }
+  const a=yearTotal(selectedYear),b=yearTotal(other),diff=a-b,pct=b===0?null:diff/b*100;
+  $("compareResult").textContent=selectedYear+": "+fmt(a)+" kWh · "+other+": "+fmt(b)+" kWh · Разлика: "+fmt(diff)+" kWh"+(pct===null?"":" ("+fmt(pct)+"%)");
+}
+function setupYears(){
+  const y=$("yearSelect"),c=$("compareYear");
+  for(let n=2027;n<=2100;n++){const o=document.createElement("option");o.value=n;o.textContent=n;y.appendChild(o);const p=o.cloneNode(true);c.appendChild(p);}
+  y.value=selectedYear;c.value="2028";
+  y.addEventListener("change",async()=>{
+    selectedYear=Number(y.value);loadLocalYear();populateDates();
+    if(currentUser)try{await loadCloud();loadForm();}catch(e){setSyncStatus("Грешка при връзка");}
+  });
+  $("compareBtn").addEventListener("click",compareSelectedYears);
+}
 /* Изтегляне на файл */
 function download(name,content,type) {
   let blob=new Blob([content],{type});
@@ -567,7 +549,7 @@ $("export").onclick=()=>{
   });
 
   download(
-    "elektroenergiya_2027.csv",
+    `elektroenergiya_${selectedYear}.csv`,
     "\ufeff"+lines.map(r=>r.join(";")).join("\n"),
     "text/csv;charset=utf-8"
   );
@@ -576,7 +558,7 @@ $("export").onclick=()=>{
 /* JSON резервно копие */
 $("backup").onclick=()=>{
   download(
-    "elektroenergiya_2027_backup.json",
+    `elektroenergiya_${selectedYear}_backup.json`,
     JSON.stringify(data,null,2),
     "application/json"
   );
@@ -613,14 +595,14 @@ $("restore").onchange=async e=>{
       };
     }
 
-    if(!confirm("Възстановяването ще замени текущите показания. Да продължа ли?"))return;
+    if(!confirm("Възстановяването ще замени показанията само за "+selectedYear+" г. Да продължа ли?"))return;
 
     $("formmsg").textContent="Възстановяване...";
 
     const {error:deleteError}=await sb
       .from("electricity_readings")
       .delete()
-      .gte("id",0);
+      .gte("id",selectedYear===2027?0:selectedYear*100)\n    .lte("id",selectedYear===2027?12:selectedYear*100+12);
 
     if(deleteError)throw deleteError;
 
@@ -651,7 +633,7 @@ $("restore").onchange=async e=>{
 
 /* Изтриване на всички данни */
 $("reset").onclick=async()=>{
-  if(!confirm("Сигурен ли си, че искаш да изтриеш всички записани показания?"))return;
+  if(!confirm("Сигурен ли си, че искаш да изтриеш показанията само за "+selectedYear+" г.?"))return;
 
   $("reset").disabled=true;
 
