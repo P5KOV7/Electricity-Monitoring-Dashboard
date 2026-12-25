@@ -15,6 +15,7 @@ let key="";
 let cloudRows=[];
 let tariffs={t1:null,t2:null};
 let resizeFrame=0;
+let cloudLoadRequest=0;
 const $=id=>document.getElementById(id);
 function decorateMobileTable(table){
   if(!table)return;
@@ -81,25 +82,21 @@ function persistLocal(){
   render();
 }
 async function loadCloud(){
+  const requestId=++cloudLoadRequest,year=selectedYear,userId=currentUser?.id;
+  if(!userId)throw new Error("Няма активна потребителска сесия.");
   setSyncStatus("Зареждане...");
-  const bounds=yearBounds(selectedYear);
-  const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",currentUser.id).order("id");
+  const bounds=yearBounds(year);
+  const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",userId).order("id");
   if(error)throw error;
+  if(requestId!==cloudLoadRequest||userId!==currentUser?.id||year!==selectedYear)return;
   cloudRows=rows||[];
-  const existing=new Set(cloudRows.map(r=>Number(r.id)));
-  const localRows=Object.entries(data).filter(([i,v])=>Number.isInteger(Number(i))&&Number(i)>=0&&Number(i)<13&&v&&v.t1!==undefined&&v.t2!==undefined)
-    .map(([i,v])=>({user_id:currentUser.id,id:rowId(selectedYear,Number(i)),t1:Number(v.t1),t2:Number(v.t2),report_date:v.report_date||dateToISO(makeDates(selectedYear,7)[Number(i)])}))
-    .filter(r=>!existing.has(r.id));
-  if(localRows.length){
-    const {error:insertError}=await sb.from("electricity_readings").upsert(localRows,{onConflict:"user_id,id"});
-    if(insertError)throw insertError;
-  }
-  const {data:fresh,error:freshError}=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",currentUser.id).gte("id",bounds[0]).lte("id",bounds[1]).order("id");
+  const {data:fresh,error:freshError}=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",userId).gte("id",bounds[0]).lte("id",bounds[1]).order("id");
   if(freshError)throw freshError;
+  if(requestId!==cloudLoadRequest||userId!==currentUser?.id||year!==selectedYear)return;
   data={};
-  (fresh||[]).forEach(r=>{const i=rowIndex(Number(r.id),selectedYear);data[i]={t1:Number(r.t1),t2:Number(r.t2),report_date:r.report_date||dateToISO(makeDates(selectedYear,7)[i])};});
+  (fresh||[]).forEach(r=>{const i=rowIndex(Number(r.id),year);data[i]={t1:Number(r.t1),t2:Number(r.t2),report_date:r.report_date||dateToISO(makeDates(year,7)[i])};});
   populateDates();
-  cloudRows=cloudRows.filter(r=>!belongsToYear(Number(r.id),selectedYear)).concat(fresh||[]);
+  cloudRows=cloudRows.filter(r=>!belongsToYear(Number(r.id),year)).concat(fresh||[]);
   persistLocal();
   setSyncStatus("Синхронизирано");
 }
