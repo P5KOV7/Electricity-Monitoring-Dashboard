@@ -218,14 +218,16 @@ function subscribeRealtime(){
 }
 $("save").onclick=async()=>{
   if(busy)return;
-  const i=+$("date").value,a=num($("t1").value),b=num($("t2").value);
-  if(a===null||b===null||a<0||b<0||!Number.isFinite(a)||!Number.isFinite(b)){
+  const i=+$("date").value,targetYear=selectedYear,userId=currentUser?.id;
+  if(!userId){$("formmsg").textContent="Няма активна потребителска сесия.";return;}
+  const a=num($("t1").value),b=num($("t2").value);
+  if(!Number.isInteger(i)||i<0||i>12||a===null||b===null||a<0||b<0||!Number.isFinite(a)||!Number.isFinite(b)){
     $("formmsg").textContent="Въведи валидни неотрицателни показания и за T1, и за T2.";return;
   }
   if(i>0&&data[i-1]&&(a<num(data[i-1].t1)||b<num(data[i-1].t2))){
     if(!confirm("Ново показание е по-ниско от предходното. Възможна е корекция или смяна на електромера. Да се запази ли?"))return;
   }
-  const prev=data[i-1];
+  const prev=data[i-1],previous=data[i];
   if(i>0&&prev){
     const newUse=(a-num(prev.t1))+(b-num(prev.t2));
     const recent=[];
@@ -234,35 +236,41 @@ $("save").onclick=async()=>{
       if(x!==null&&y!==null&&x>=0&&y>=0)recent.push(x+y);
     }
     if(recent.length>=2){
-      const avg=recent.reduce((s,v)=>s+v,0)/recent.length;
+      const avg=recent.reduce((sum,v)=>sum+v,0)/recent.length;
       if(newUse>avg*1.3&&newUse>0&&!confirm("Внимание: потреблението за този период е с повече от 30% над средното за последните отчетни периоди ("+fmt(newUse)+" kWh спрямо "+fmt(avg)+" kWh). Провери показанията. Да продължа ли?"))return;
       if(newUse>avg*3&&newUse>0&&!confirm("Показанието изглежда необичайно високо — над три пъти скорошното средно. Сигурен ли си, че стойностите са правилни?"))return;
     }
   }
-  const previous=data[i];
-  busy=true;$("save").disabled=true;$("formmsg").textContent="Записване...";
   const reportDate=previous?.report_date||dateToISO(dates[i]);
-  let saveError=null;
+  busy=true;$("save").disabled=true;$("formmsg").textContent="Записване...";
   try{
-    const result=await sb.from("electricity_readings").upsert({user_id:currentUser.id,id:rowId(selectedYear,i),t1:a,t2:b,report_date:reportDate},{onConflict:"user_id,id"});
-    saveError=result.error;
-  }catch(error){saveError=error;}
-  finally{busy=false;$("save").disabled=false;}
-  if(saveError){$("formmsg").textContent="Грешка при запис: "+saveError.message;return;}
-  data[i]={t1:a,t2:b,report_date:reportDate};populateDates();persistLocal();
-  let auditWarning="";
-  if(previous&&(Number(previous.t1)!==a||Number(previous.t2)!==b)){
-    try{
-      const {error:auditError}=await sb.from("electricity_reading_changes").insert({
-        user_id:currentUser.id,reading_year:selectedYear,period_index:i,
-        old_t1:Number(previous.t1),old_t2:Number(previous.t2),new_t1:a,new_t2:b
-      });
-      if(auditError)throw auditError;
-    }catch(error){
-      auditWarning=" Показанията са запазени, но историята на корекцията не е записана: "+error.message;
+    const {error}=await sb.from("electricity_readings").upsert({
+      user_id:userId,id:rowId(targetYear,i),t1:a,t2:b,report_date:reportDate
+    },{onConflict:"user_id,id"});
+    if(error)throw error;
+    let auditWarning="";
+    if(previous&&(Number(previous.t1)!==a||Number(previous.t2)!==b)){
+      try{
+        const {error:auditError}=await sb.from("electricity_reading_changes").insert({
+          user_id:userId,reading_year:targetYear,period_index:i,
+          old_t1:Number(previous.t1),old_t2:Number(previous.t2),new_t1:a,new_t2:b
+        });
+        if(auditError)throw auditError;
+      }catch(error){
+        auditWarning=" Показанията са запазени, но историята на корекцията не е записана: "+error.message;
+      }
     }
+    if(currentUser?.id!==userId||selectedYear!==targetYear)return;
+    data[i]={t1:a,t2:b,report_date:reportDate};populateDates();persistLocal();
+    loadCorrectionHistory();
+    $("formmsg").textContent="Показанията са запазени."+auditWarning;
+    setSyncStatus("Синхронизирано");
+  }catch(error){
+    if(currentUser?.id===userId&&selectedYear===targetYear)$("formmsg").textContent="Грешка при запис: "+error.message;
+  }finally{
+    busy=false;
+    $("save").disabled=false;
   }
-  loadCorrectionHistory();$("formmsg").textContent="Показанията са запазени."+auditWarning;setSyncStatus("Синхронизирано");
 };
 $("clearform").onclick=()=>{$("t1").value="";$("t2").value="";$("formmsg").textContent="";};
 
