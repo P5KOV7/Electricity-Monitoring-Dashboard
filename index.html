@@ -954,7 +954,12 @@ function renderUsageAlerts(){
   $("usageAlerts").textContent=warnings.length?warnings.join(" "):"Няма установени необичайни стойности за наличните последователни периоди.";
 }
 function reminderDue(){
-  const now=new Date();if(now.getFullYear()!==selectedYear)return null;const idx=now.getMonth(),lastDay=new Date(selectedYear,idx+1,0).getDate(),dueDate=new Date(selectedYear,idx,Math.min(reportDay,lastDay));if(now<dueDate||data[idx])return null;return {index:idx,date:dates[idx],label:labels[idx]};
+  const now=new Date(),yearOffset=now.getFullYear()-selectedYear;
+  const idx=yearOffset===0?now.getMonth():(yearOffset===1&&now.getMonth()===0?12:-1);
+  if(idx<0||idx>12)return null;
+  const lastDay=new Date(selectedYear,idx+1,0).getDate(),dueDate=new Date(selectedYear,idx,Math.min(reportDay,lastDay));
+  if(now<dueDate||data[idx])return null;
+  return {index:idx,date:dates[idx],label:labels[idx]};
 }
 function checkReadingReminder(){
   const due=reminderDue();
