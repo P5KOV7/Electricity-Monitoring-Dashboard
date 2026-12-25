@@ -107,10 +107,15 @@ async function login(){
   const email=$("email").value.trim(),password=$("password").value;
   if(!email||!password){$("loginmsg").textContent="Въведи имейл и парола.";return;}
   $("loginbtn").disabled=true;$("loginmsg").textContent="Влизане...";
-  const {data:result,error}=await sb.auth.signInWithPassword({email,password});
-  $("loginbtn").disabled=false;
-  if(error){$("loginmsg").textContent="Грешка при вход: "+error.message;return;}
-  currentUser=result.user;$("loginmsg").textContent="";await startApp();
+  try{
+    const {data:result,error}=await sb.auth.signInWithPassword({email,password});
+    if(error)throw error;
+    currentUser=result.user;$("loginmsg").textContent="";await startApp();
+  }catch(error){
+    $("loginmsg").textContent="Грешка при вход: "+error.message;
+  }finally{
+    $("loginbtn").disabled=false;
+  }
 }
 async function signup(){
   const email=$("email").value.trim(),password=$("password").value;
