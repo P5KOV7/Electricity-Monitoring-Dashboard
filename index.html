@@ -779,7 +779,7 @@ function subscribeRealtime(){
       $("tariffMsg").textContent="Тарифите са обновени и синхронизирани.";
       render();
     }).subscribe(status=>{
-      if(status==="SUBSCRIBED")setSyncStatus("Онлайн синхронизация");
+      if(status==="SUBSCRIBED")setSyncStatus("Синхронизирано");
       else if(status==="CHANNEL_ERROR")setSyncStatus("Проблем със синхронизацията");
     });
 }
