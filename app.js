@@ -133,7 +133,7 @@ async function loadCloud(){
       throw new Error("Облачните данни съдържат невалидно показание. Локалните данни са запазени.");
     }
     let reportDate=row.report_date||dateToISO(makeDates(year,reportDay)[i]);
-    if(typeof reportDate!=="string"||!/^(\\d{4})-(\\d{2})-(\\d{2})$/.test(reportDate)||
+    if(typeof reportDate!=="string"||!/^(\d{4})-(\d{2})-(\d{2})$/.test(reportDate)||
        Number.isNaN(new Date(reportDate+"T00:00:00Z").getTime())||
        new Date(reportDate+"T00:00:00Z").toISOString().slice(0,10)!==reportDate){
       throw new Error("Облачните данни съдържат невалидна отчетна дата. Локалните данни са запазени.");
@@ -257,7 +257,7 @@ function subscribeRealtime(){
         const i=rowIndex(rawId,selectedYear),t1=payload.new.t1,t2=payload.new.t2,reportDate=payload.new.report_date;
         if(!Number.isInteger(i)||i<0||i>12||t1===null||t2===null||typeof t1==="boolean"||typeof t2==="boolean"||
            !Number.isFinite(Number(t1))||!Number.isFinite(Number(t2))||Number(t1)<0||Number(t2)<0||
-           typeof reportDate!=="string"||!/^(\\d{4})-(\\d{2})-(\\d{2})$/.test(reportDate)||
+           typeof reportDate!=="string"||!/^(\d{4})-(\d{2})-(\d{2})$/.test(reportDate)||
            Number.isNaN(new Date(reportDate+"T00:00:00Z").getTime())||
            new Date(reportDate+"T00:00:00Z").toISOString().slice(0,10)!==reportDate)return;
         data[i]={t1:Number(t1),t2:Number(t2),report_date:reportDate};
