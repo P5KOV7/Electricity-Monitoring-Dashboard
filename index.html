@@ -490,6 +490,17 @@ button.danger:not(:disabled):focus-visible{
 }
 
 
+
+/* Единен зелен цвят за числовите стойности във всички карти */
+.card .v,
+.analytics-panel #statisticsPanel .v,
+.compare-metric strong{color:#087f35}
+.card .v .unit,
+.compare-metric strong small{color:var(--muted)!important}
+:root[data-theme="dark"] .card .v,
+:root[data-theme="dark"] .analytics-panel #statisticsPanel .v,
+:root[data-theme="dark"] .compare-metric strong{color:#16803c}
+
 /* Единен изглед на действията и резултатите от сравненията */
 .compare-action{min-width:0}
 #compareBtn,#compareMonthsBtn{width:100%;min-height:38px}
@@ -1235,7 +1246,7 @@ async function compareSelectedYears(){
     return sum;
   }
   const a=yearTotal(first),b=yearTotal(second),diff=b-a,pct=a===0?null:diff/a*100;
-  target.innerHTML="<div class='compare-result-heading'>Общо потребление</div><div class='compare-result-metrics'><div class='compare-metric'><span>"+first+" г.</span><strong>"+fmt(a)+" <small>kWh</small></strong></div><div class='compare-metric'><span>"+second+" г.</span><strong>"+fmt(b)+" <small>kWh</small></strong></div><div class='compare-metric compare-difference'><span>Разлика (втора − първа)</span><strong>"+(diff>0?"+":"")+fmt(diff)+" <small>kWh</small></strong><em>"+(pct===null?"няма база за процент":(pct>0?"+":"")+fmt(pct)+"%")+"</em></div></div>";
+  target.innerHTML="<div class='compare-result-heading'>Общо потребление</div><div class='compare-result-metrics'><div class='compare-metric'><span>"+first+" г.</span><strong>"+fmt(a)+" <small>kWh</small></strong></div><div class='compare-metric'><span>"+second+" г.</span><strong>"+fmt(b)+" <small>kWh</small></strong></div><div class='compare-metric compare-difference'><span>Разлика</span><strong>"+(diff>0?"+":"")+fmt(diff)+" <small>kWh</small></strong><em>"+(pct===null?"няма база за процент":(pct>0?"+":"")+fmt(pct)+"%")+"</em></div></div>";
 }
 async function compareMonthsByYear(){
   const first=Number($("compareYear1").value),second=Number($("compareYear2").value);
