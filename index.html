@@ -351,6 +351,7 @@ button:not(:disabled):focus-visible,
 button.danger:not(:disabled):focus-visible{
   outline-color:#fca5a5;
 }
+:root[data-theme="dark"] .restore-button{color:#fff!important;}
 </style>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#24415f">
@@ -381,7 +382,6 @@ button.danger:not(:disabled):focus-visible{
 <!-- Основният мониторинг -->
 <main id="monitoring" style="display:none">
 
-<div class="notice" id="usageNote"><b>Как се използва:</b> Зареждане на инструкциите...</div>
 
 <header>
  <div>
@@ -392,7 +392,7 @@ button.danger:not(:disabled):focus-visible{
    <span class="syncstatus" id="syncstatus">Свързване...</span>
    <span class="profile-name" id="profileName" aria-label="Влязъл профил" style="display:none"></span>
    <button class="secondary theme-toggle" id="themeToggle" type="button" aria-pressed="false">🌙 Тъмна тема</button>
-   <button class="secondary" onclick="logout()">Изход</button>
+   <button class="danger" onclick="logout()">Изход</button>
  </div>
 </header>
 
