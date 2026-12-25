@@ -584,6 +584,7 @@ function setupYears(){
     }
   });
   applyTheme(document.documentElement.dataset.theme||"dark",false);
+  document.querySelectorAll(".app-nav a").forEach(link=>link.addEventListener("click",()=>{document.querySelectorAll(".app-nav a").forEach(item=>item.classList.remove("active"));link.classList.add("active");}));
   $("themeToggle").addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
   $("chartType").addEventListener("change",drawChart);
   window.addEventListener("resize",()=>{if(resizeFrame)cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;drawChart();renderAdvancedStats();});});
