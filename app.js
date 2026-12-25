@@ -155,8 +155,21 @@ async function updatePassword(){
   finally{$("updatepassbtn").disabled=false;}
 }
 async function logout(){
-  if(channel){await sb.removeChannel(channel);channel=null;}
-  await sb.auth.signOut();currentUser=null;showmonitoring(false);$("password").value="";
+  const activeChannel=channel;
+  channel=null;
+  if(activeChannel){
+    try{await sb.removeChannel(activeChannel);}
+    catch(error){console.warn("Realtime channel cleanup:",error);}
+  }
+  try{
+    const {error}=await sb.auth.signOut();
+    if(error)throw error;
+    currentUser=null;showmonitoring(false);$("password").value="";
+    $("profileName").textContent="";$("profileName").style.display="none";
+  }catch(error){
+    $("formmsg").textContent="Грешка при изход: "+error.message;
+    setSyncStatus("Изходът не е потвърден");
+  }
 }
 function displayProfileName(user){
   const meta=user?.user_metadata||{};
