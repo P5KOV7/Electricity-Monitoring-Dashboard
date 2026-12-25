@@ -15,6 +15,7 @@ let key="";
 let tariffs={t1:null,t2:null};
 let resizeFrame=0;
 let cloudLoadRequest=0;
+let correctionHistoryRequest=0;
 const $=id=>document.getElementById(id);
 function decorateMobileTable(table){
   if(!table)return;
@@ -574,14 +575,21 @@ $("export").onclick=()=>{
 };
 $("backup").onclick=()=>download("elektro_monitoring_"+selectedYear+"_backup.json",JSON.stringify(data,null,2),"application/json");
 $("restore").onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
+  const file=e.target.files[0];if(!file)return;
+  const targetYear=selectedYear,userId=currentUser?.id;
+  e.target.disabled=true;
   try{
-    const x=JSON.parse(await f.text());
-    if(!x||typeof x!=="object"||Array.isArray(x))throw new Error("Невалиден архив.");
+    if(!userId)throw new Error("Няма активна потребителска сесия.");
+    const archive=JSON.parse(await file.text());
+    if(!archive||typeof archive!=="object"||Array.isArray(archive))throw new Error("Невалиден архив.");
     const restored={};
-    for(const [id,value] of Object.entries(x)){
+    for(const [id,value] of Object.entries(archive)){
       const i=Number(id);
-      if(!Number.isInteger(i)||i<0||i>=13||!value||!Number.isFinite(Number(value.t1))||!Number.isFinite(Number(value.t2))||Number(value.t1)<0||Number(value.t2)<0)throw new Error("Архивът съдържа невалидни показания.");
+      if(!Number.isInteger(i)||i<0||i>=13||!value||typeof value!=="object"||Array.isArray(value)||
+        value.t1===null||value.t1===""||typeof value.t1==="boolean"||
+        value.t2===null||value.t2===""||typeof value.t2==="boolean"||
+        !Number.isFinite(Number(value.t1))||!Number.isFinite(Number(value.t2))||
+        Number(value.t1)<0||Number(value.t2)<0)throw new Error("Архивът съдържа невалидни показания.");
       const reportDate=value.report_date;
       if(reportDate&&(
         typeof reportDate!=="string"||
@@ -591,20 +599,35 @@ $("restore").onchange=async e=>{
       ))throw new Error("Архивът съдържа невалидна отчетна дата.");
       restored[i]={t1:Number(value.t1),t2:Number(value.t2),...(reportDate?{report_date:reportDate}:{})};
     }
-    if(!confirm("Възстановяването ще замени показанията само за "+selectedYear+" г. Да продължа ли?"))return;
+    if(!confirm("Възстановяването ще замени показанията само за "+targetYear+" г. Да продължа ли?"))return;
     $("formmsg").textContent="Възстановяване...";
-    const b=yearBounds(selectedYear);
-    Object.entries(restored).forEach(([id,v])=>{if(!v.report_date)v.report_date=dateToISO(makeDates(selectedYear,7)[Number(id)]);});
-    const records=Object.entries(restored).map(([id,v])=>({user_id:currentUser.id,id:rowId(selectedYear,Number(id)),t1:v.t1,t2:v.t2,report_date:v.report_date}));
-    const {data:existing,error:readError}=await sb.from("electricity_readings").select("id").eq("user_id",currentUser.id).gte("id",b[0]).lte("id",b[1]);
+    const bounds=yearBounds(targetYear);
+    Object.entries(restored).forEach(([id,value])=>{
+      if(!value.report_date)value.report_date=dateToISO(makeDates(targetYear,reportDay)[Number(id)]);
+    });
+    const records=Object.entries(restored).map(([id,value])=>({user_id:userId,id:rowId(targetYear,Number(id)),t1:value.t1,t2:value.t2,report_date:value.report_date}));
+    const {data:existing,error:readError}=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",userId).gte("id",bounds[0]).lte("id",bounds[1]);
     if(readError)throw readError;
-    if(records.length){const {error}=await sb.from("electricity_readings").upsert(records,{onConflict:"user_id,id"});if(error)throw error;}
+    if(records.length){
+      const {error}=await sb.from("electricity_readings").upsert(records,{onConflict:"user_id,id"});
+      if(error)throw error;
+    }
     const keepIds=new Set(records.map(record=>record.id));
     const obsolete=(existing||[]).map(row=>Number(row.id)).filter(id=>!keepIds.has(id));
-    if(obsolete.length){const {error}=await sb.from("electricity_readings").delete().eq("user_id",currentUser.id).in("id",obsolete);if(error)throw error;}
-    data=restored;populateDates();persistLocal();loadForm();$("formmsg").textContent="Резервното копие за "+selectedYear+" г. е възстановено.";
-  }catch(err){alert("Грешка: "+err.message);}
-  finally{e.target.value="";}
+    if(obsolete.length){
+      const {error}=await sb.from("electricity_readings").delete().eq("user_id",userId).in("id",obsolete);
+      if(error)throw new Error("Новите показания са качени, но част от старите записи не бяха изтрити. Повтори възстановяването след проверка. "+error.message);
+    }
+    if(userId===currentUser?.id&&targetYear===selectedYear){
+      data=restored;populateDates();persistLocal();loadForm();
+      $("formmsg").textContent="Резервното копие за "+targetYear+" г. е възстановено.";
+      loadCorrectionHistory();
+    }
+  }catch(error){
+    $("formmsg").textContent="Грешка при възстановяване: "+(error?.message||"неизвестна грешка");
+  }finally{
+    e.target.value="";e.target.disabled=false;
+  }
 };
 $("reset").onclick=async()=>{
   if(!confirm("Сигурен ли си, че искаш да изтриеш показанията само за "+selectedYear+" г.?"))return;
@@ -678,12 +701,15 @@ async function enableReadingNotifications(){
   }
 }
 async function loadCorrectionHistory(){
-  const target=$("correctionHistory");
+  const target=$("correctionHistory"),requestId=++correctionHistoryRequest;
+  const year=selectedYear,userId=currentUser?.id;
+  if(!userId){target.textContent="Няма активна сесия.";return;}
   target.innerHTML="<p class='k'>Зареждане на историята...</p>";
   try{
-    const {data:items,error}=await sb.from("electricity_reading_changes").select("period_index,old_t1,old_t2,new_t1,new_t2,changed_at").eq("user_id",currentUser.id).eq("reading_year",selectedYear).order("changed_at",{ascending:false}).limit(30);
+    const {data:items,error}=await sb.from("electricity_reading_changes").select("period_index,old_t1,old_t2,new_t1,new_t2,changed_at").eq("user_id",userId).eq("reading_year",year).order("changed_at",{ascending:false}).limit(30);
+    if(requestId!==correctionHistoryRequest||year!==selectedYear||userId!==currentUser?.id)return;
     if(error)throw error;
-    if(!items||!items.length){target.innerHTML="<p class='k'>Няма записани корекции за "+selectedYear+" г.</p>";return;}
+    if(!items||!items.length){target.innerHTML="<p class='k'>Няма записани корекции за "+year+" г.</p>";return;}
     let html="<table style='min-width:680px'><thead><tr><th>Дата на промяната</th><th>Отчетен период</th><th>Преди (T1 / T2)</th><th>След (T1 / T2)</th></tr></thead><tbody>";
     items.forEach(item=>{
       const when=escapeHtml(new Date(item.changed_at).toLocaleString("bg-BG"));
@@ -691,7 +717,10 @@ async function loadCorrectionHistory(){
     });
     target.innerHTML=html+"</tbody></table>";
     decorateMobileTable(target.querySelector("table"));
-  }catch(error){const message=document.createElement("p");message.className="k";message.textContent="Историята не може да се зареди. Провери дали е създадена таблицата electricity_reading_changes в Supabase. "+error.message;target.replaceChildren(message);}
+  }catch(error){
+    if(requestId!==correctionHistoryRequest||year!==selectedYear||userId!==currentUser?.id)return;
+    const message=document.createElement("p");message.className="k";message.textContent="Историята не може да се зареди. Провери дали е създадена таблицата electricity_reading_changes в Supabase. "+error.message;target.replaceChildren(message);
+  }
 }
 
 
