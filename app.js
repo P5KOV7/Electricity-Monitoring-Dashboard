@@ -16,6 +16,9 @@ let tariffs={t1:null,t2:null};
 let resizeFrame=0;
 let cloudLoadRequest=0;
 let correctionHistoryRequest=0;
+let yearCompareRequest=0;
+let monthlyCompareRequest=0;
+let tariffLoadRequest=0;
 const $=id=>document.getElementById(id);
 function decorateMobileTable(table){
   if(!table)return;
@@ -275,42 +278,40 @@ $("save").onclick=async()=>{
 $("clearform").onclick=()=>{$("t1").value="";$("t2").value="";$("formmsg").textContent="";};
 
 async function loadTariffs(){
+  const userId=currentUser?.id,requestId=++tariffLoadRequest;
+  if(!userId)return;
   $("tariffMsg").textContent="Зареждане на синхронизираните тарифи...";
   try{
-    const {data:row,error}=await sb.from("electricity_tariffs").select("t1_price,t2_price").eq("user_id",currentUser.id).maybeSingle();
+    const {data:row,error}=await sb.from("electricity_tariffs").select("t1_price,t2_price").eq("user_id",userId).maybeSingle();
     if(error)throw error;
+    if(requestId!==tariffLoadRequest||currentUser?.id!==userId)return;
     if(row){
       tariffs={t1:Number(row.t1_price),t2:Number(row.t2_price)};
-      $("t1Price").value=String(tariffs.t1);
-      $("t2Price").value=String(tariffs.t2);
+      $("t1Price").value=String(tariffs.t1);$("t2Price").value=String(tariffs.t2);
       $("tariffMsg").textContent="Тарифите са синхронизирани между устройствата.";
     }else{
-      tariffs={t1:null,t2:null};
-      $("t1Price").value="";$("t2Price").value="";
+      tariffs={t1:null,t2:null};$("t1Price").value="";$("t2Price").value="";
       $("tariffMsg").textContent="Все още няма записани тарифи. Въведи цените и ги запази.";
     }
     render();
   }catch(error){
-    $("tariffMsg").textContent="Неуспешно зареждане на тарифите. Провери дали е създадена таблицата electricity_tariffs в Supabase. "+error.message;
+    if(requestId===tariffLoadRequest&&currentUser?.id===userId)$("tariffMsg").textContent="Неуспешно зареждане на тарифите. Провери дали е създадена таблицата electricity_tariffs в Supabase. "+error.message;
   }
 }
 async function saveTariffs(){
-  const t1=num($("t1Price").value),t2=num($("t2Price").value);
+  const t1=num($("t1Price").value),t2=num($("t2Price").value),userId=currentUser?.id;
+  if(!userId){$("tariffMsg").textContent="Няма активна потребителска сесия.";return;}
   if(t1===null||t2===null||!Number.isFinite(t1)||!Number.isFinite(t2)||t1<0||t2<0){
     $("tariffMsg").textContent="Въведи валидни неотрицателни цени и за T1, и за T2.";return;
   }
-  $("saveTariffs").disabled=true;
-  $("tariffMsg").textContent="Записване и синхронизиране...";
+  $("saveTariffs").disabled=true;$("tariffMsg").textContent="Записване и синхронизиране...";
   try{
-    const {error}=await sb.from("electricity_tariffs").upsert({
-      user_id:currentUser.id,t1_price:t1,t2_price:t2,updated_at:new Date().toISOString()
-    },{onConflict:"user_id"});
+    const {error}=await sb.from("electricity_tariffs").upsert({user_id:userId,t1_price:t1,t2_price:t2,updated_at:new Date().toISOString()},{onConflict:"user_id"});
     if(error)throw error;
-    tariffs={t1,t2};
-    $("tariffMsg").textContent="Тарифите са запазени и синхронизирани.";
-    render();
+    if(currentUser?.id!==userId)return;
+    tariffs={t1,t2};$("tariffMsg").textContent="Тарифите са запазени и синхронизирани.";render();
   }catch(error){
-    $("tariffMsg").textContent="Грешка при синхронизиране: "+error.message;
+    if(currentUser?.id===userId)$("tariffMsg").textContent="Грешка при синхронизиране: "+error.message;
   }finally{$("saveTariffs").disabled=false;}
 }
 
@@ -504,13 +505,15 @@ function setupYears(){
 async function compareSelectedYears(){
   const first=Number($("compareYear1").value),second=Number($("compareYear2").value);
   const target=$("compareResult"),card=$("yearCompareCard"),button=$("compareBtn");
+  const userId=currentUser?.id,requestId=++yearCompareRequest;
   card.classList.add("is-visible");
+  if(!userId){target.textContent="Няма активна потребителска сесия.";return;}
   if(!Number.isInteger(first)||!Number.isInteger(second)||first<2027||second<2027||first===second){target.textContent="Избери две различни години.";return;}
-  button.disabled=true;
-  target.textContent="Изчисляване...";
+  button.disabled=true;target.textContent="Изчисляване...";
   try{
-    const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2").eq("user_id",currentUser.id);
+    const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2").eq("user_id",userId);
     if(error)throw error;
+    if(requestId!==yearCompareRequest||currentUser?.id!==userId)return;
     function yearTotal(year){
       const map={};
       (rows||[]).forEach(r=>{const id=Number(r.id);if(belongsToYear(id,year))map[rowIndex(id,year)]={t1:Number(r.t1),t2:Number(r.t2)};});
@@ -524,31 +527,25 @@ async function compareSelectedYears(){
     const a=yearTotal(first),b=yearTotal(second),diff=b-a,pct=a===0?null:diff/a*100;
     target.innerHTML="<div class='compare-result-heading'>Общо потребление</div><div class='compare-result-metrics'><div class='compare-metric'><span>"+first+" г.</span><strong>"+fmt(a)+" <small>kWh</small></strong></div><div class='compare-metric'><span>"+second+" г.</span><strong>"+fmt(b)+" <small>kWh</small></strong></div><div class='compare-metric compare-difference'><span>Разлика</span><strong>"+(diff>0?"+":"")+fmt(diff)+" <small>kWh</small></strong><em>"+(pct===null?"няма база за процент":(pct>0?"+":"")+fmt(pct)+"%")+"</em></div></div>";
   }catch(error){
-    target.textContent="Грешка при сравнение: "+(error?.message||"неизвестна грешка");
-  }finally{
-    button.disabled=false;
-  }
+    if(requestId===yearCompareRequest&&currentUser?.id===userId)target.textContent="Грешка при сравнение: "+(error?.message||"неизвестна грешка");
+  }finally{if(requestId===yearCompareRequest)button.disabled=false;}
 }
 async function compareMonthsByYear(){
   const first=Number($("compareYear1").value),second=Number($("compareYear2").value);
-  const target=$("monthlyCompare");
-  if(!Number.isInteger(first)||!Number.isInteger(second)||first<2027||second<2027||first===second){
-    target.textContent="Избери две различни години.";return;
-  }
-  $("compareMonthsBtn").disabled=true;
-  target.textContent="Зареждане на месечните данни...";
+  const target=$("monthlyCompare"),button=$("compareMonthsBtn");
+  const userId=currentUser?.id,requestId=++monthlyCompareRequest;
+  if(!userId){target.textContent="Няма активна потребителска сесия.";return;}
+  if(!Number.isInteger(first)||!Number.isInteger(second)||first<2027||second<2027||first===second){target.textContent="Избери две различни години.";return;}
+  button.disabled=true;target.textContent="Зареждане на месечните данни...";
   try{
-    const years=[first,second];
-    const bounds=years.map(year=>yearBounds(year));
+    const years=[first,second],bounds=years.map(year=>yearBounds(year));
     const min=Math.min(...bounds.map(b=>b[0])),max=Math.max(...bounds.map(b=>b[1]));
-    const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2").eq("user_id",currentUser.id).gte("id",min).lte("id",max).order("id");
+    const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2").eq("user_id",userId).gte("id",min).lte("id",max).order("id");
     if(error)throw error;
+    if(requestId!==monthlyCompareRequest||currentUser?.id!==userId)return;
     const maps=years.map(year=>{
       const map={};
-      (rows||[]).forEach(r=>{
-        const id=Number(r.id);
-        if(belongsToYear(id,year))map[rowIndex(id,year)]={t1:Number(r.t1),t2:Number(r.t2)};
-      });
+      (rows||[]).forEach(r=>{const id=Number(r.id);if(belongsToYear(id,year))map[rowIndex(id,year)]={t1:Number(r.t1),t2:Number(r.t2)};});
       return map;
     });
     let html="<table style='min-width:620px'><thead><tr><th>Месец</th><th>"+first+" (kWh)</th><th>"+second+" (kWh)</th><th>Разлика "+second+" − "+first+"</th></tr></thead><tbody>";
@@ -567,10 +564,8 @@ async function compareMonthsByYear(){
     target.innerHTML=count?html:"<p class='k'>Няма достатъчно съпоставими месечни показания за избраните години.</p>";
     decorateMobileTable(target.querySelector("table"));
   }catch(error){
-    target.textContent="Грешка при месечното сравнение: "+error.message;
-  }finally{
-    $("compareMonthsBtn").disabled=false;
-  }
+    if(requestId===monthlyCompareRequest&&currentUser?.id===userId)target.textContent="Грешка при месечното сравнение: "+(error?.message||"неизвестна грешка");
+  }finally{if(requestId===monthlyCompareRequest)button.disabled=false;}
 }
 function download(name,content,type){
   const blob=new Blob([content],{type}),a=document.createElement("a"),url=URL.createObjectURL(blob);
@@ -739,16 +734,43 @@ function annualReportHtml(year,map){
  return "<!doctype html><html lang='bg'><meta charset='utf-8'><title>ЕлектроПанел "+year+"</title><body onload='window.print()'><style>body{font:14px Arial;margin:24px;color:#172033}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #ccd6e3;padding:7px;text-align:right}th{background:#f1f5f9}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}.summary{display:flex;gap:20px;flex-wrap:wrap;margin:18px 0}</style><h1>ЕлектроПанел — "+year+"</h1><p>Панел за наблюдение на консумацията на електроенергия</p><div class='summary'><div>Общо: "+fmt(total)+" kWh</div><div>T1: "+fmt(t1)+" kWh</div><div>T2: "+fmt(t2)+" kWh</div><div>Валидни периоди: "+count+"</div>"+(cost===null?"":"<div>Ориентировъчна стойност: "+fmt(cost)+" €</div>")+"</div><table><thead><tr><th>Дата</th><th>Период</th><th>T1 показание</th><th>T2 показание</th><th>Разход T1</th><th>Разход T2</th><th>Общо kWh</th></tr></thead><tbody>"+rows+"</tbody></table><p>Стойността е ориентировъчна и използва текущите тарифи, ако са зададени.</p></body></html>";
 }
 async function exportAnnualPdf(){
- const status=$("reportStatus"),button=$("exportAnnualPdf");button.disabled=true;status.textContent="Подготвяне на годишния отчет...";
+ const status=$("reportStatus"),button=$("exportAnnualPdf"),userId=currentUser?.id,targetYear=selectedYear;
+ if(!userId){status.textContent="Няма активна потребителска сесия.";return;}
+ button.disabled=true;status.textContent="Подготвяне на годишния отчет...";
  const w=window.open("","_blank");
- try{if(!w)throw new Error("Браузърът блокира прозореца. Разреши изскачащите прозорци.");const b=yearBounds(selectedYear);const {data:rs,error}=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",currentUser.id).gte("id",b[0]).lte("id",b[1]).order("id");if(error)throw error;const map={};(rs||[]).forEach(r=>map[rowIndex(Number(r.id),selectedYear)]={t1:Number(r.t1),t2:Number(r.t2),report_date:r.report_date});w.document.open();w.document.write(annualReportHtml(selectedYear,map));w.document.close();status.textContent="Отчетът е отворен за печат. Избери „Запази като PDF“.";
+ try{
+  if(!w)throw new Error("Браузърът блокира прозореца. Разреши изскачащите прозорци.");
+  const b=yearBounds(targetYear),{data:rs,error}=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",userId).gte("id",b[0]).lte("id",b[1]).order("id");
+  if(error)throw error;
+  if(currentUser?.id!==userId||selectedYear!==targetYear)throw new Error("Профилът или избраната година се промениха. Стартирай експорта отново.");
+  const map={};(rs||[]).forEach(r=>map[rowIndex(Number(r.id),targetYear)]={t1:Number(r.t1),t2:Number(r.t2),report_date:r.report_date});
+  w.document.open();w.document.write(annualReportHtml(targetYear,map));w.document.close();status.textContent="Отчетът е отворен за печат. Избери „Запази като PDF“.";
  }catch(e){if(w)w.close();status.textContent="Грешка: "+e.message;}finally{button.disabled=false;}
 }
 async function exportAllYearsExcel(){
- const status=$("reportStatus"),button=$("exportAllExcel");if(!window.XLSX){status.textContent="Excel библиотеката не е заредена. Провери интернет връзката.";return;}button.disabled=true;status.textContent="Зареждане на всички години...";
- try{const {data:rs,error}=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",currentUser.id).order("id");if(error)throw error;const wb=XLSX.utils.book_new(),detail=[["Година","Отчетна дата","Период","T1 показание kWh","T2 показание kWh","Разход T1 kWh","Разход T2 kWh","Общо kWh"]],annual=[["Година","T1 общо kWh","T2 общо kWh","Общо kWh","Валидни периоди"]];
- for(let y=2027;y<=2100;y++){const m={};(rs||[]).forEach(r=>{const id=Number(r.id);if(belongsToYear(id,y))m[rowIndex(id,y)]={t1:Number(r.t1),t2:Number(r.t2),report_date:r.report_date};});let aSum=0,bSum=0,n=0;for(let i=0;i<13;i++){const x=m[i]||{},p=m[i-1],a=i&&p&&x.t1!==undefined?x.t1-p.t1:null,b=i&&p&&x.t2!==undefined?x.t2-p.t2:null,ok=a!==null&&b!==null&&a>=0&&b>=0;detail.push([y,x.report_date?displayDate(x.report_date):makeDates(y,reportDay)[i],labels[i],x.t1??"",x.t2??"",ok?a:"",ok?b:"",ok?a+b:""]);if(ok){aSum+=a;bSum+=b;n++;}}if(Object.keys(m).length)annual.push([y,aSum,bSum,aSum+bSum,n]);}
- const d=XLSX.utils.aoa_to_sheet(detail),a=XLSX.utils.aoa_to_sheet(annual);d["!cols"]=[{wch:10},{wch:16},{wch:22},{wch:18},{wch:18},{wch:18},{wch:18},{wch:18}];a["!cols"]=[{wch:12},{wch:18},{wch:18},{wch:18},{wch:18}];XLSX.utils.book_append_sheet(wb,a,"Годишно обобщение");XLSX.utils.book_append_sheet(wb,d,"Всички показания");XLSX.writeFile(wb,"elektro_monitoring_all_years.xlsx");status.textContent="Excel архивът е създаден.";
+ const status=$("reportStatus"),button=$("exportAllExcel"),userId=currentUser?.id,exportReportDay=reportDay;
+ if(!window.XLSX){status.textContent="Excel библиотеката не е заредена. Провери интернет връзката.";return;}
+ if(!userId){status.textContent="Няма активна потребителска сесия.";return;}
+ button.disabled=true;status.textContent="Зареждане на всички години...";
+ try{
+  const {data:rs,error}=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",userId).order("id");
+  if(error)throw error;
+  if(currentUser?.id!==userId)throw new Error("Потребителската сесия се промени. Стартирай експорта отново.");
+  const wb=XLSX.utils.book_new(),detail=[["Година","Отчетна дата","Период","T1 показание kWh","T2 показание kWh","Разход T1 kWh","Разход T2 kWh","Общо kWh"]],annual=[["Година","T1 общо kWh","T2 общо kWh","Общо kWh","Валидни периоди"]];
+  for(let y=2027;y<=2100;y++){
+   const m={};(rs||[]).forEach(r=>{const id=Number(r.id);if(belongsToYear(id,y))m[rowIndex(id,y)]={t1:Number(r.t1),t2:Number(r.t2),report_date:r.report_date};});
+   let aSum=0,bSum=0,n=0;
+   for(let i=0;i<13;i++){
+    const x=m[i]||{},p=m[i-1],a=i&&p&&x.t1!==undefined?x.t1-p.t1:null,b=i&&p&&x.t2!==undefined?x.t2-p.t2:null,ok=a!==null&&b!==null&&a>=0&&b>=0;
+    detail.push([y,x.report_date?displayDate(x.report_date):makeDates(y,exportReportDay)[i],labels[i],x.t1??"",x.t2??"",ok?a:"",ok?b:"",ok?a+b:""]);
+    if(ok){aSum+=a;bSum+=b;n++;}
+   }
+   if(Object.keys(m).length)annual.push([y,aSum,bSum,aSum+bSum,n]);
+  }
+  const d=XLSX.utils.aoa_to_sheet(detail),a=XLSX.utils.aoa_to_sheet(annual);
+  d["!cols"]=[{wch:10},{wch:16},{wch:22},{wch:18},{wch:18},{wch:18},{wch:18},{wch:18}];a["!cols"]=[{wch:12},{wch:18},{wch:18},{wch:18},{wch:18}];
+  XLSX.utils.book_append_sheet(wb,a,"Годишно обобщение");XLSX.utils.book_append_sheet(wb,d,"Всички показания");XLSX.writeFile(wb,"elektro_monitoring_all_years.xlsx");
+  status.textContent="Excel архивът е създаден.";
  }catch(e){status.textContent="Грешка: "+e.message;}finally{button.disabled=false;}
 }
 $("exportAnnualPdf").addEventListener("click",exportAnnualPdf);$("exportAllExcel").addEventListener("click",exportAllYearsExcel);
