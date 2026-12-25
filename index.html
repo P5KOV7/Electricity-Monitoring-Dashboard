@@ -5,13 +5,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ЕлектроПанел</title>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem("electricityMonitoringTheme")==="dark"?"dark":"light";}catch(e){}</script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("electricityMonitoringTheme")==="light"?"light":"dark";}catch(e){}</script>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
-<link rel="stylesheet" href="./app.css">
+<link rel="stylesheet" href="./app.css?v=72">
 <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#24415f">
+<meta name="theme-color" content="#0b1422">
 <link rel="apple-touch-icon" href="./icon.png">
 </head>
 
@@ -38,6 +38,13 @@
 
 <!-- Основният мониторинг -->
 <main id="monitoring" style="display:none">
+
+<nav class="app-nav" aria-label="Основна навигация">
+ <a href="#forecastPanel" class="active">Обзор</a>
+ <a href="#reportSettingsPanel">Показания</a>
+ <a href="#analyticsPanel">Анализи</a>
+ <a href="#reportsPanel">Още</a>
+</nav>
 
 
 <header>
@@ -191,7 +198,7 @@
  </div>
 </section>
 
-<section class="panel">
+<section class="panel" id="comparePanel">
  <h2>Сравнение между две години</h2>
  <div class="grid compare-grid">
   <div>
@@ -261,7 +268,7 @@
   function loadApp(){
     if(!window.supabase||typeof window.supabase.createClient!=="function"){showLoadError();return;}
     const app=document.createElement("script");
-    app.src="./app.js?v=71";
+    app.src="./app.js?v=72";
     app.onerror=showLoadError;
     document.body.appendChild(app);
   }
