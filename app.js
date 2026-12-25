@@ -19,6 +19,7 @@ let correctionHistoryRequest=0;
 let yearCompareRequest=0;
 let monthlyCompareRequest=0;
 let tariffLoadRequest=0;
+let reportDaySaveRequest=0;
 const $=id=>document.getElementById(id);
 function decorateMobileTable(table){
   if(!table)return;
@@ -477,7 +478,21 @@ function drawAdvancedChart(periods){
  ctx.textAlign="left";
 }
 
-async function saveReportDay(){const day=normalizeReportDay($("reportDaySelect").value);$("saveReportDay").disabled=true;$("reportDayStatus").textContent="Запазване на настройката...";try{const {data:result,error}=await sb.auth.updateUser({data:{report_day:day}});if(error)throw error;currentUser=result.user||currentUser;reportDay=day;$("reportDaySelect").value=String(day);populateDates();render();$("reportDayStatus").textContent="Отчетният ден ("+day+") е запазен. Съществуващите отчети запазват първоначалните си дати.";}catch(error){$("reportDayStatus").textContent="Грешка при запазване: "+error.message;}finally{$("saveReportDay").disabled=false;}}
+async function saveReportDay(){
+  const day=normalizeReportDay($("reportDaySelect").value),userId=currentUser?.id,requestId=++reportDaySaveRequest;
+  if(!userId){$("reportDayStatus").textContent="Няма активна потребителска сесия.";return;}
+  $("saveReportDay").disabled=true;$("reportDayStatus").textContent="Запазване на настройката...";
+  try{
+    const {data:result,error}=await sb.auth.updateUser({data:{report_day:day}});
+    if(error)throw error;
+    if(requestId!==reportDaySaveRequest||currentUser?.id!==userId)return;
+    currentUser=result.user||currentUser;reportDay=day;$("reportDaySelect").value=String(day);
+    populateDates();render();
+    $("reportDayStatus").textContent="Отчетният ден ("+day+") е запазен. Съществуващите отчети запазват първоначалните си дати.";
+  }catch(error){
+    if(requestId===reportDaySaveRequest&&currentUser?.id===userId)$("reportDayStatus").textContent="Грешка при запазване: "+error.message;
+  }finally{if(requestId===reportDaySaveRequest)$("saveReportDay").disabled=false;}
+}
 function setupYears(){
   const reportSelect=$("reportDaySelect");for(let day=1;day<=31;day++){const o=document.createElement("option");o.value=day;o.textContent="Ден "+day;reportSelect.appendChild(o);}reportSelect.value=String(reportDay);$("saveReportDay").addEventListener("click",saveReportDay);$("date").addEventListener("change",loadForm);
   const y=$("yearSelect"),c1=$("compareYear1"),c2=$("compareYear2");
@@ -633,14 +648,17 @@ $("restore").onchange=async e=>{
   }
 };
 $("reset").onclick=async()=>{
-  if(!confirm("Сигурен ли си, че искаш да изтриеш показанията само за "+selectedYear+" г.?"))return;
+  const targetYear=selectedYear,userId=currentUser?.id;
+  if(!userId){$("formmsg").textContent="Няма активна потребителска сесия.";return;}
+  if(!confirm("Сигурен ли си, че искаш да изтриеш показанията само за "+targetYear+" г.?"))return;
   $("reset").disabled=true;
   try{
-    const b=yearBounds(selectedYear);
-    const {error}=await sb.from("electricity_readings").delete().eq("user_id",currentUser.id).gte("id",b[0]).lte("id",b[1]);
+    const b=yearBounds(targetYear);
+    const {error}=await sb.from("electricity_readings").delete().eq("user_id",userId).gte("id",b[0]).lte("id",b[1]);
     if(error)throw error;
-    data={};persistLocal();loadForm();loadCorrectionHistory();$("formmsg").textContent="Показанията за "+selectedYear+" г. са изтрити.";
-  }catch(error){alert("Грешка при изтриване: "+error.message);}
+    if(currentUser?.id!==userId||selectedYear!==targetYear)return;
+    data={};persistLocal();loadForm();loadCorrectionHistory();$("formmsg").textContent="Показанията за "+targetYear+" г. са изтрити.";
+  }catch(error){if(currentUser?.id===userId&&selectedYear===targetYear)alert("Грешка при изтриване: "+error.message);}
   finally{$("reset").disabled=false;}
 };
 
@@ -727,14 +745,14 @@ async function loadCorrectionHistory(){
 }
 
 
-function annualReportHtml(year,map){
- const ds=makeDates(year,reportDay);let t1=0,t2=0,count=0;
+function annualReportHtml(year,map,day=reportDay,rate=tariffs){
+ const ds=makeDates(year,day);let t1=0,t2=0,count=0;
  const rows=ds.map((date,i)=>{const x=map[i]||{},p=map[i-1];date=escapeHtml(x.report_date?displayDate(x.report_date):date);const a=i&&p&&x.t1!==undefined?x.t1-p.t1:null;const b=i&&p&&x.t2!==undefined?x.t2-p.t2:null;const ok=a!==null&&b!==null&&a>=0&&b>=0;if(ok){t1+=a;t2+=b;count++;}return "<tr><td>"+date+"</td><td>"+labels[i]+"</td><td>"+(x.t1??"—")+"</td><td>"+(x.t2??"—")+"</td><td>"+(ok?fmt(a):"—")+"</td><td>"+(ok?fmt(b):"—")+"</td><td>"+(ok?fmt(a+b):"—")+"</td></tr>";}).join("");
- const total=t1+t2,cost=periodCost(t1,t2);
+ const total=t1+t2,cost=rate.t1===null||rate.t2===null?null:t1*rate.t1+t2*rate.t2;
  return "<!doctype html><html lang='bg'><meta charset='utf-8'><title>ЕлектроПанел "+year+"</title><body onload='window.print()'><style>body{font:14px Arial;margin:24px;color:#172033}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #ccd6e3;padding:7px;text-align:right}th{background:#f1f5f9}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}.summary{display:flex;gap:20px;flex-wrap:wrap;margin:18px 0}</style><h1>ЕлектроПанел — "+year+"</h1><p>Панел за наблюдение на консумацията на електроенергия</p><div class='summary'><div>Общо: "+fmt(total)+" kWh</div><div>T1: "+fmt(t1)+" kWh</div><div>T2: "+fmt(t2)+" kWh</div><div>Валидни периоди: "+count+"</div>"+(cost===null?"":"<div>Ориентировъчна стойност: "+fmt(cost)+" €</div>")+"</div><table><thead><tr><th>Дата</th><th>Период</th><th>T1 показание</th><th>T2 показание</th><th>Разход T1</th><th>Разход T2</th><th>Общо kWh</th></tr></thead><tbody>"+rows+"</tbody></table><p>Стойността е ориентировъчна и използва текущите тарифи, ако са зададени.</p></body></html>";
 }
 async function exportAnnualPdf(){
- const status=$("reportStatus"),button=$("exportAnnualPdf"),userId=currentUser?.id,targetYear=selectedYear;
+ const status=$("reportStatus"),button=$("exportAnnualPdf"),userId=currentUser?.id,targetYear=selectedYear,exportReportDay=reportDay,exportTariffs={...tariffs};
  if(!userId){status.textContent="Няма активна потребителска сесия.";return;}
  button.disabled=true;status.textContent="Подготвяне на годишния отчет...";
  const w=window.open("","_blank");
@@ -744,7 +762,7 @@ async function exportAnnualPdf(){
   if(error)throw error;
   if(currentUser?.id!==userId||selectedYear!==targetYear)throw new Error("Профилът или избраната година се промениха. Стартирай експорта отново.");
   const map={};(rs||[]).forEach(r=>map[rowIndex(Number(r.id),targetYear)]={t1:Number(r.t1),t2:Number(r.t2),report_date:r.report_date});
-  w.document.open();w.document.write(annualReportHtml(targetYear,map));w.document.close();status.textContent="Отчетът е отворен за печат. Избери „Запази като PDF“.";
+  w.document.open();w.document.write(annualReportHtml(targetYear,map,exportReportDay,exportTariffs));w.document.close();status.textContent="Отчетът е отворен за печат. Избери „Запази като PDF“.";
  }catch(e){if(w)w.close();status.textContent="Грешка: "+e.message;}finally{button.disabled=false;}
 }
 async function exportAllYearsExcel(){
