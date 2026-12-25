@@ -170,6 +170,30 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 :root[data-theme="dark"] input::placeholder,
 :root[data-theme="dark"] textarea::placeholder {color:var(--muted)!important}
 
+
+/* История: адаптивно представяне на месечните отчети */
+.history-panel{min-width:0}
+.history-tablewrap{width:100%;overflow-x:auto}
+.history-table{min-width:720px}
+@media(max-width:650px){
+ .history-panel{padding:14px}
+ .history-tablewrap{overflow:visible}
+ .history-table{display:block;width:100%;min-width:0;border-collapse:separate;border-spacing:0}
+ .history-table thead{display:none}
+ .history-table tbody{display:grid;grid-template-columns:1fr;gap:10px}
+ .history-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;padding:8px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-soft)}
+ .history-table tbody td{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0;padding:9px 0;text-align:right;font-size:13px;overflow-wrap:anywhere;border-bottom:1px solid var(--border-soft)}
+ .history-table tbody td::before{content:attr(data-label);color:var(--muted);font-size:11px;font-weight:600;text-align:left;flex:1;min-width:0}
+ .history-table tbody td:first-child{grid-column:1/-1;display:block;text-align:left;font-size:14px;font-weight:700;border-bottom:1px solid var(--border)}
+ .history-table tbody td:first-child::before{display:none}
+ .history-table tbody td:nth-child(6){font-weight:750}
+ .history-table tbody td:nth-child(7){font-weight:750}
+}
+@media(max-width:380px){
+ .history-table tbody tr{grid-template-columns:1fr}
+ .history-table tbody td:first-child{grid-column:auto}
+}
+
 </style>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#24415f">
@@ -249,6 +273,25 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  <p class="k" id="formmsg" aria-live="polite"></p>
 </section>
 
+<section class="panel history-panel" id="historyPanel">
+ <h2>История и месечен разход</h2>
+ <div class="tablewrap history-tablewrap">
+  <table class="history-table">
+   <thead>
+    <tr>
+     <th>Отчетна дата</th>
+     <th>T1 показание</th>
+     <th>T2 показание</th>
+     <th>Разход T1</th>
+     <th>Разход T2</th>
+     <th>Общо</th>
+     <th>Стойност (€)</th>
+    </tr>
+   </thead>
+   <tbody id="rows"></tbody>
+  </table>
+ </div>
+</section>
 <section class="panel consumption-finance-panel" id="forecastPanel">
  <div class="section-heading">
   <div>
@@ -287,25 +330,6 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
    <div class="card metric-card"><div class="k">Прогнозен годишен разход</div><div class="v" id="forecastCost">— <span class="unit">€</span></div></div>
   </div>
   <p class="forecast-note finance-disclaimer">Сумите са ориентировъчни: изчисляват се само по въведените цени за T1 и T2 и не включват фиксирани такси, мрежови компоненти, данъци или други начисления. При промяна на тарифите историческите периоди се преизчисляват по новите цени.</p>
- </div>
-</section>
-<section class="panel">
- <h2>История и месечен разход</h2>
- <div class="tablewrap">
-  <table>
-   <thead>
-    <tr>
-     <th>Отчетна дата</th>
-     <th>T1 показание</th>
-     <th>T2 показание</th>
-     <th>Разход T1</th>
-     <th>Разход T2</th>
-     <th>Общо</th>
-     <th>Стойност (€)</th>
-    </tr>
-   </thead>
-   <tbody id="rows"></tbody>
-  </table>
  </div>
 </section>
 
@@ -682,7 +706,8 @@ function render(){
     const tr=document.createElement("tr");
     const shownDate=x.report_date?displayDate(x.report_date):d;
      const vals=[shownDate+"<br><span class='muted'>"+labels[i]+"</span>",fmt(num(x.t1)),fmt(num(x.t2)),fmt(r1),fmt(r2),sum===null?"—":fmt(sum),cost===null?"—":fmt(cost)];
-    vals.forEach((v,j)=>{const td=document.createElement("td");td.innerHTML=j===0?v:(j===5?"<strong>"+v+"</strong>":v);tr.appendChild(td);});
+    const historyLabels=["Отчетна дата","T1 показание","T2 показание","Разход T1","Разход T2","Общо","Стойност (€)"];
+    vals.forEach((v,j)=>{const td=document.createElement("td");td.dataset.label=historyLabels[j];td.innerHTML=j===0?v:(j===5?"<strong>"+v+"</strong>":v);tr.appendChild(td);});
     body.appendChild(tr);
     if(sum!==null){total+=sum;count++;last=shownDate+" · "+fmt(sum)+" kWh";if(cost!==null){annualCost+=cost;costCount++;latestCost=cost;}}
   });
