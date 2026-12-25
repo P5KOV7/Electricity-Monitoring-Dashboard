@@ -15,6 +15,7 @@ let key="";
 let tariffs={t1:null,t2:null};
 let resizeFrame=0;
 let cloudLoadRequest=0;
+let appStartRequest=0;
 let correctionHistoryRequest=0;
 let yearCompareRequest=0;
 let monthlyCompareRequest=0;
@@ -180,6 +181,8 @@ function displayProfileName(user){
   return String(name).trim()||"Потребител";
 }
 async function startApp(){
+  const requestId=++appStartRequest,userId=currentUser?.id;
+  if(!userId)return;
   showmonitoring(true);
   const profileName=$("profileName");
   if(profileName){profileName.textContent="Профил: "+displayProfileName(currentUser);profileName.style.display="inline-flex";}
@@ -187,14 +190,23 @@ async function startApp(){
   if(!$("yearSelect").options.length)setupYears();
   $("reportDaySelect").value=String(reportDay);$("reportDayStatus").textContent="Отчетен ден: "+reportDay+". Настройката е лична за този профил.";
   loadLocalYear();populateDates();
-  try{await loadCloud();subscribeRealtime();loadForm();}
-  catch(error){setSyncStatus("Грешка при връзка");$("formmsg").textContent="Неуспешно зареждане: "+error.message;}
+  try{
+    await loadCloud();
+    if(requestId!==appStartRequest||currentUser?.id!==userId)return;
+    subscribeRealtime();loadForm();
+  }catch(error){
+    if(requestId!==appStartRequest||currentUser?.id!==userId)return;
+    setSyncStatus("Офлайн — показани са локалните данни");
+    $("formmsg").textContent="Неуспешно зареждане от облака: "+error.message+". Показан е последният наличен локален архив; промените не са синхронизирани.";
+  }
+  if(requestId!==appStartRequest||currentUser?.id!==userId)return;
   await loadTariffs();
+  if(requestId!==appStartRequest||currentUser?.id!==userId)return;
   checkReadingReminder();
   loadCorrectionHistory();
 }
 function subscribeRealtime(){
-  if(channel)sb.removeChannel(channel);
+  if(channel){const previousChannel=channel;channel=null;sb.removeChannel(previousChannel).catch(error=>console.warn("Realtime channel replacement:",error));}
   const subscribedUserId=currentUser?.id;
   if(!subscribedUserId)return;
   channel=sb.channel("electricity-monitoring-sync-"+subscribedUserId)
@@ -795,7 +807,7 @@ $("exportAnnualPdf").addEventListener("click",exportAnnualPdf);$("exportAllExcel
 /* Проверка дали потребителят вече е влязъл */
 async function init(){
   sb.auth.onAuthStateChange((event,session)=>{
-    if(event==="SIGNED_OUT"){cloudLoadRequest++;currentUser=null;$("profileName").textContent="";$("profileName").style.display="none";showmonitoring(false);}
+    if(event==="SIGNED_OUT"){appStartRequest++;cloudLoadRequest++;correctionHistoryRequest++;tariffLoadRequest++;yearCompareRequest++;monthlyCompareRequest++;const oldChannel=channel;channel=null;if(oldChannel)sb.removeChannel(oldChannel).catch(error=>console.warn("Realtime sign-out cleanup:",error));currentUser=null;$("profileName").textContent="";$("profileName").style.display="none";showmonitoring(false);}
     if(event==="PASSWORD_RECOVERY"){
       currentUser=session?.user||null;
       showmonitoring(false);
