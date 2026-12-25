@@ -583,7 +583,7 @@ function setupYears(){
       }
     }
   });
-  applyTheme(document.documentElement.dataset.theme||"light",false);
+  applyTheme(document.documentElement.dataset.theme||"dark",false);
   $("themeToggle").addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
   $("chartType").addEventListener("change",drawChart);
   window.addEventListener("resize",()=>{if(resizeFrame)cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;drawChart();renderAdvancedStats();});});
