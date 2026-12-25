@@ -1,11 +1,11 @@
-const CACHE_NAME = "electricity-monitoring-v61";
+const CACHE_NAME = "electricity-monitoring-v62";
 
 const APP_FILES = [
   "./",
   "./index.html",
   "./manifest.json",
   "./app.css",
-  "./app.js?v=61",
+  "./app.js?v=62",
   "./icon.png"
 ];
 
