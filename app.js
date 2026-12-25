@@ -574,7 +574,14 @@ $("restore").onchange=async e=>{
     for(const [id,value] of Object.entries(x)){
       const i=Number(id);
       if(!Number.isInteger(i)||i<0||i>=13||!value||!Number.isFinite(Number(value.t1))||!Number.isFinite(Number(value.t2))||Number(value.t1)<0||Number(value.t2)<0)throw new Error("Архивът съдържа невалидни показания.");
-      restored[i]={t1:Number(value.t1),t2:Number(value.t2)};
+      const reportDate=value.report_date;
+      if(reportDate&&(
+        typeof reportDate!=="string"||
+        !/^\\d{4}-\\d{2}-\\d{2}$/.test(reportDate)||
+        Number.isNaN(new Date(reportDate+"T00:00:00Z").getTime())||
+        new Date(reportDate+"T00:00:00Z").toISOString().slice(0,10)!==reportDate
+      ))throw new Error("Архивът съдържа невалидна отчетна дата.");
+      restored[i]={t1:Number(value.t1),t2:Number(value.t2),...(reportDate?{report_date:reportDate}:{})};
     }
     if(!confirm("Възстановяването ще замени показанията само за "+selectedYear+" г. Да продължа ли?"))return;
     $("formmsg").textContent="Възстановяване...";
