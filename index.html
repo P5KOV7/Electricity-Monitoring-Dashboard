@@ -261,7 +261,7 @@
   function loadApp(){
     if(!window.supabase||typeof window.supabase.createClient!=="function"){showLoadError();return;}
     const app=document.createElement("script");
-    app.src="./app.js?v=69";
+    app.src="./app.js?v=70";
     app.onerror=showLoadError;
     document.body.appendChild(app);
   }
