@@ -97,7 +97,7 @@ async function loadCloud(){
   if(requestId!==cloudLoadRequest||userId!==currentUser?.id||year!==selectedYear)return;
   if(freshError)throw freshError;
   data={};
-  (fresh||[]).forEach(r=>{const i=rowIndex(Number(r.id),year);data[i]={t1:Number(r.t1),t2:Number(r.t2),report_date:r.report_date||dateToISO(makeDates(year,7)[i])};});
+  (fresh||[]).forEach(r=>{const i=rowIndex(Number(r.id),year);data[i]={t1:Number(r.t1),t2:Number(r.t2),report_date:r.report_date||dateToISO(makeDates(year,reportDay)[i])};});
   populateDates();
   persistLocal();
   setSyncStatus("Синхронизирано");
