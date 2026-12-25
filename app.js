@@ -86,13 +86,27 @@ async function loadCloud(){
   if(!userId)throw new Error("Няма активна потребителска сесия.");
   setSyncStatus("Зареждане...");
   const bounds=yearBounds(year);
-  const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",userId).order("id");
+  let firstResult;
+  try{
+    firstResult=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",userId).order("id");
+  }catch(error){
+    if(requestId!==cloudLoadRequest)return;
+    throw error;
+  }
+  const {data:rows,error}=firstResult;
+  if(requestId!==cloudLoadRequest||userId!==currentUser?.id||year!==selectedYear)return;
   if(error)throw error;
-  if(requestId!==cloudLoadRequest||userId!==currentUser?.id||year!==selectedYear)return;
   cloudRows=rows||[];
-  const {data:fresh,error:freshError}=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",userId).gte("id",bounds[0]).lte("id",bounds[1]).order("id");
-  if(freshError)throw freshError;
+  let secondResult;
+  try{
+    secondResult=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",userId).gte("id",bounds[0]).lte("id",bounds[1]).order("id");
+  }catch(error){
+    if(requestId!==cloudLoadRequest)return;
+    throw error;
+  }
+  const {data:fresh,error:freshError}=secondResult;
   if(requestId!==cloudLoadRequest||userId!==currentUser?.id||year!==selectedYear)return;
+  if(freshError)throw freshError;
   data={};
   (fresh||[]).forEach(r=>{const i=rowIndex(Number(r.id),year);data[i]={t1:Number(r.t1),t2:Number(r.t2),report_date:r.report_date||dateToISO(makeDates(year,7)[i])};});
   populateDates();
