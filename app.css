@@ -1063,3 +1063,144 @@ canvas{touch-action:pan-y}
 :root[data-theme="light"] .loginbox h1{color:#172033}
 :root[data-theme="light"] .loginmsg{color:#a52b2b}
 :root[data-theme="light"] .theme-toggle{background:#eaf1f8!important;color:#24415f!important;border-color:#d4e0ea!important}
+
+
+/* Unified component system across every application section */
+.panel{
+ background:linear-gradient(145deg,#142638 0%,#101e2e 100%);
+ border:1px solid #2a4357;
+ border-radius:19px;
+ box-shadow:0 10px 28px #0003;
+}
+.panel h2{color:#f1f5f9;font-weight:780;letter-spacing:-.03em}
+.panel h3{color:#e4edf6;font-weight:720}
+.panel>h2{padding-bottom:10px;border-bottom:1px solid #294154;margin-bottom:17px}
+.panel .k{line-height:1.55}
+.panel .actions{gap:9px}
+.panel .tablewrap{
+ border:1px solid #2a4357;
+ border-radius:14px;
+ background:#0e1c2b;
+}
+.panel table{border-collapse:separate;border-spacing:0}
+.panel table th{
+ background:#172b3d;
+ color:#c6d5e3;
+ font-size:12px;
+ font-weight:750;
+}
+.panel table td{border-bottom:1px solid #263b4e}
+.panel table tbody tr:last-child td{border-bottom:0}
+.panel table tbody tr:hover{background:#172b3d}
+#historyPanel,#comparePanel,#controlPanel,#correctionPanel,#reportsPanel{
+ background:linear-gradient(145deg,#142638 0%,#101e2e 100%);
+}
+#comparePanel .grid>div,
+#controlPanel .notice,
+#correctionPanel #correctionHistory,
+#reportsPanel .actions{
+ border-radius:13px;
+}
+#comparePanel .compare-result-card{
+ padding:15px;
+ border:1px solid #2b4357;
+ background:#0e1c2b;
+}
+#controlPanel .notice{padding:14px 16px;line-height:1.55}
+#controlPanel #usageAlerts{
+ padding:13px 15px;
+ border:1px solid #2b4357;
+ border-radius:13px;
+ background:#0e1c2b;
+ line-height:1.55;
+}
+#correctionHistory{padding:12px;overflow-x:auto}
+#reportsPanel .restore-button{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+#reportsPanel .danger{box-shadow:none!important}
+.panel input,.panel select{
+ width:100%;
+}
+.panel button,.panel .restore-button{transition:transform .16s ease,filter .16s ease,background .16s ease}
+.panel button:active{transform:translateY(1px)}
+.panel :focus-visible{outline:2px solid #a3e635;outline-offset:3px}
+#historyPanel,#comparePanel,#controlPanel,#correctionPanel,#reportsPanel,
+#reportSettingsPanel,#forecastPanel,#analyticsPanel{scroll-margin-top:84px}
+
+/* Consistent light theme for all supporting sections */
+:root[data-theme="light"] .panel,
+:root[data-theme="light"] #historyPanel,
+:root[data-theme="light"] #comparePanel,
+:root[data-theme="light"] #controlPanel,
+:root[data-theme="light"] #correctionPanel,
+:root[data-theme="light"] #reportsPanel{
+ background:linear-gradient(145deg,#fff 0%,#f7fafc 100%);
+ border-color:#dce5ed;
+ box-shadow:0 9px 24px #1720330d;
+}
+:root[data-theme="light"] .panel>h2{color:#172033;border-bottom-color:#e3eaf0}
+:root[data-theme="light"] .panel h3{color:#334155}
+:root[data-theme="light"] .panel .tablewrap,
+:root[data-theme="light"] #comparePanel .compare-result-card,
+:root[data-theme="light"] #controlPanel #usageAlerts{
+ background:#f8fafc;border-color:#e0e8ef;
+}
+:root[data-theme="light"] .panel table th{background:#edf3f7;color:#43546a}
+:root[data-theme="light"] .panel table td{border-bottom-color:#e5ebf0}
+:root[data-theme="light"] .panel table tbody tr:hover{background:#f1f6f9}
+:root[data-theme="light"] #controlPanel .notice{background:#fff8e6;border-color:#f4dfaa;color:#76551a}
+
+/* Mobile bottom navigation: thumb-friendly and safe-area aware */
+@media(max-width:760px){
+ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
+ .app-nav{
+  position:fixed;
+  top:auto;
+  bottom:calc(9px + env(safe-area-inset-bottom));
+  left:50%;
+  transform:translateX(-50%);
+  z-index:1000;
+  width:calc(100% - 20px);
+  max-width:540px;
+  min-height:62px;
+  margin:0;
+  padding:7px;
+  gap:4px;
+  justify-content:space-between;
+  border:1px solid #38536a;
+  border-radius:19px;
+  background:#0c1a29f2;
+  box-shadow:0 10px 32px #0008,0 2px 8px #0005;
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+ }
+ .app-nav a{
+  flex:1 1 0;
+  min-width:0;
+  min-height:46px;
+  padding:8px 5px;
+  border-radius:13px;
+  font-size:12px;
+  letter-spacing:-.01em;
+ }
+ .app-nav a.active{
+  color:#d8ffac;
+  background:linear-gradient(180deg,#2c493b,#20392f);
+  box-shadow:inset 0 0 0 1px #5a7d4b,0 3px 10px #0003;
+ }
+ :root[data-theme="light"] .app-nav{
+  background:#fffffff2;
+  border-color:#d5e0e8;
+  box-shadow:0 10px 30px #17203324,0 2px 8px #17203312;
+ }
+ :root[data-theme="light"] .app-nav a.active{
+  color:#315b20;
+  background:linear-gradient(180deg,#edf8e5,#e2f1d8);
+  box-shadow:inset 0 0 0 1px #b6d79c;
+ }
+ #historyPanel,#comparePanel,#controlPanel,#correctionPanel,#reportsPanel,
+ #reportSettingsPanel,#forecastPanel,#analyticsPanel{scroll-margin-top:18px;scroll-margin-bottom:100px}
+}
+@media(max-width:480px){
+ .app-nav{width:calc(100% - 16px);bottom:calc(7px + env(safe-area-inset-bottom));min-height:60px}
+ .app-nav a{font-size:11px;min-height:44px}
+}
