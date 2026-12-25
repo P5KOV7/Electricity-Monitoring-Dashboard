@@ -192,6 +192,7 @@ async function logout(){
   }catch(error){
     $("formmsg").textContent="Грешка при изход: "+error.message;
     setSyncStatus("Изходът не е потвърден");
+    if(currentUser?.id)subscribeRealtime();
   }
 }
 function displayProfileName(user){
@@ -247,8 +248,10 @@ function subscribeRealtime(){
       $("tariffMsg").textContent="Тарифите са обновени и синхронизирани.";
       render();
     }).subscribe(status=>{
+      if(currentUser?.id!==subscribedUserId)return;
       if(status==="SUBSCRIBED")setSyncStatus("Синхронизирано");
-      else if(status==="CHANNEL_ERROR")setSyncStatus("Проблем със синхронизацията");
+      else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")setSyncStatus("Проблем с връзката — опит за повторно свързване");
+      else if(status==="CLOSED")setSyncStatus("Realtime връзката е затворена — презареди данните при нужда");
     });
 }
 $("save").onclick=async()=>{
@@ -634,7 +637,7 @@ $("export").onclick=()=>{
 $("backup").onclick=()=>download("elektro_monitoring_"+selectedYear+"_backup.json",JSON.stringify(data,null,2),"application/json");
 $("restore").onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
-  const targetYear=selectedYear,userId=currentUser?.id;
+  const targetYear=selectedYear,userId=currentUser?.id,restoreReportDay=reportDay;
   e.target.disabled=true;
   try{
     if(!userId)throw new Error("Няма активна потребителска сесия.");
@@ -661,7 +664,7 @@ $("restore").onchange=async e=>{
     $("formmsg").textContent="Възстановяване...";
     const bounds=yearBounds(targetYear);
     Object.entries(restored).forEach(([id,value])=>{
-      if(!value.report_date)value.report_date=dateToISO(makeDates(targetYear,reportDay)[Number(id)]);
+      if(!value.report_date)value.report_date=dateToISO(makeDates(targetYear,restoreReportDay)[Number(id)]);
     });
     const records=Object.entries(restored).map(([id,value])=>({user_id:userId,id:rowId(targetYear,Number(id)),t1:value.t1,t2:value.t2,report_date:value.report_date}));
     const {data:existing,error:readError}=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",userId).gte("id",bounds[0]).lte("id",bounds[1]);
@@ -834,7 +837,9 @@ async function exportAllYearsExcel(){
 $("exportAnnualPdf").addEventListener("click",exportAnnualPdf);$("exportAllExcel").addEventListener("click",exportAllYearsExcel);
 /* Проверка дали потребителят вече е влязъл */
 async function init(){
+  let authEventVersion=0;
   sb.auth.onAuthStateChange((event,session)=>{
+    authEventVersion++;
     if(event==="SIGNED_OUT"){appStartRequest++;cloudLoadRequest++;correctionHistoryRequest++;tariffLoadRequest++;yearCompareRequest++;monthlyCompareRequest++;const oldChannel=channel;channel=null;if(oldChannel)sb.removeChannel(oldChannel).catch(error=>console.warn("Realtime sign-out cleanup:",error));currentUser=null;$("profileName").textContent="";$("profileName").style.display="none";showmonitoring(false);}
     if(event==="PASSWORD_RECOVERY"){
       currentUser=session?.user||null;
@@ -843,12 +848,15 @@ async function init(){
       $("loginmsg").textContent="Въведи новата си парола и натисни „Запази нова парола“.";
     }
   });
+  const initialAuthEventVersion=authEventVersion;
   try{
     const {data:sessionData,error}=await sb.auth.getSession();
+    if(initialAuthEventVersion!==authEventVersion)return;
     if(error)throw error;
     if(sessionData.session){currentUser=sessionData.session.user;await startApp();}
     else showmonitoring(false);
   }catch(error){
+    if(initialAuthEventVersion!==authEventVersion)return;
     currentUser=null;
     showmonitoring(false);
     $("loginmsg").textContent="Неуспешна проверка на сесията: "+error.message;
