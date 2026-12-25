@@ -80,6 +80,7 @@
    <input id="t2" type="number" min="0" step="0.1" placeholder="Напр. 10730.2">
   </div>
  </div>
+ <p class="k" id="usageNote"></p>
  <div class="actions">
    <button id="save">Запази показанията</button>
    <button class="secondary" id="clearform">Изчисти полетата</button>
@@ -260,7 +261,7 @@
   function loadApp(){
     if(!window.supabase||typeof window.supabase.createClient!=="function"){showLoadError();return;}
     const app=document.createElement("script");
-    app.src="./app.js?v=67";
+    app.src="./app.js?v=68";
     app.onerror=showLoadError;
     document.body.appendChild(app);
   }
