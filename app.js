@@ -702,10 +702,6 @@ async function exportAllYearsExcel(){
 $("exportAnnualPdf").addEventListener("click",exportAnnualPdf);$("exportAllExcel").addEventListener("click",exportAllYearsExcel);
 /* Проверка дали потребителят вече е влязъл */
 async function init(){
-  const {data:sessionData,error}=await sb.auth.getSession();
-  if(error){showmonitoring(false);$("loginmsg").textContent=error.message;return;}
-  if(sessionData.session){currentUser=sessionData.session.user;await startApp();}
-  else showmonitoring(false);
   sb.auth.onAuthStateChange((event,session)=>{
     if(event==="SIGNED_OUT"){currentUser=null;$("profileName").textContent="";$("profileName").style.display="none";showmonitoring(false);}
     if(event==="PASSWORD_RECOVERY"){
@@ -715,6 +711,16 @@ async function init(){
       $("loginmsg").textContent="Въведи новата си парола и натисни „Запази нова парола“.";
     }
   });
+  try{
+    const {data:sessionData,error}=await sb.auth.getSession();
+    if(error)throw error;
+    if(sessionData.session){currentUser=sessionData.session.user;await startApp();}
+    else showmonitoring(false);
+  }catch(error){
+    currentUser=null;
+    showmonitoring(false);
+    $("loginmsg").textContent="Неуспешна проверка на сесията: "+error.message;
+  }
 }
 init();
 
