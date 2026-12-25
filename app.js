@@ -203,8 +203,11 @@ async function startApp(){
 }
 function subscribeRealtime(){
   if(channel)sb.removeChannel(channel);
-  channel=sb.channel("electricity-monitoring-sync-"+currentUser.id)
-    .on("postgres_changes",{event:"*",schema:"public",table:"electricity_readings",filter:"user_id=eq."+currentUser.id},payload=>{
+  const subscribedUserId=currentUser?.id;
+  if(!subscribedUserId)return;
+  channel=sb.channel("electricity-monitoring-sync-"+subscribedUserId)
+    .on("postgres_changes",{event:"*",schema:"public",table:"electricity_readings",filter:"user_id=eq."+subscribedUserId},payload=>{
+      if(currentUser?.id!==subscribedUserId)return;
       const eventRow=payload.eventType==="DELETE"?payload.old:payload.new;
       const rawId=Number(eventRow&&eventRow.id);
       if(!belongsToYear(rawId,selectedYear))return;
@@ -728,7 +731,7 @@ $("exportAnnualPdf").addEventListener("click",exportAnnualPdf);$("exportAllExcel
 /* Проверка дали потребителят вече е влязъл */
 async function init(){
   sb.auth.onAuthStateChange((event,session)=>{
-    if(event==="SIGNED_OUT"){currentUser=null;$("profileName").textContent="";$("profileName").style.display="none";showmonitoring(false);}
+    if(event==="SIGNED_OUT"){cloudLoadRequest++;currentUser=null;$("profileName").textContent="";$("profileName").style.display="none";showmonitoring(false);}
     if(event==="PASSWORD_RECOVERY"){
       currentUser=session?.user||null;
       showmonitoring(false);
