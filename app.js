@@ -493,24 +493,31 @@ function setupYears(){
 }
 async function compareSelectedYears(){
   const first=Number($("compareYear1").value),second=Number($("compareYear2").value);
-  const target=$("compareResult"),card=$("yearCompareCard");
+  const target=$("compareResult"),card=$("yearCompareCard"),button=$("compareBtn");
   card.classList.add("is-visible");
   if(!Number.isInteger(first)||!Number.isInteger(second)||first<2027||second<2027||first===second){target.textContent="Избери две различни години.";return;}
+  button.disabled=true;
   target.textContent="Изчисляване...";
-  const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2").eq("user_id",currentUser.id);
-  if(error){target.textContent="Грешка при сравнение: "+error.message;return;}
-  function yearTotal(year){
-    const map={};
-    (rows||[]).forEach(r=>{const id=Number(r.id);if(belongsToYear(id,year))map[rowIndex(id,year)]={t1:Number(r.t1),t2:Number(r.t2)};});
-    let sum=0;
-    for(let i=1;i<13;i++)if(map[i]&&map[i-1]){
-      const t1=map[i].t1-map[i-1].t1,t2=map[i].t2-map[i-1].t2;
-      if(Number.isFinite(t1)&&Number.isFinite(t2)&&t1>=0&&t2>=0)sum+=t1+t2;
+  try{
+    const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2").eq("user_id",currentUser.id);
+    if(error)throw error;
+    function yearTotal(year){
+      const map={};
+      (rows||[]).forEach(r=>{const id=Number(r.id);if(belongsToYear(id,year))map[rowIndex(id,year)]={t1:Number(r.t1),t2:Number(r.t2)};});
+      let sum=0;
+      for(let i=1;i<13;i++)if(map[i]&&map[i-1]){
+        const t1=map[i].t1-map[i-1].t1,t2=map[i].t2-map[i-1].t2;
+        if(Number.isFinite(t1)&&Number.isFinite(t2)&&t1>=0&&t2>=0)sum+=t1+t2;
+      }
+      return sum;
     }
-    return sum;
+    const a=yearTotal(first),b=yearTotal(second),diff=b-a,pct=a===0?null:diff/a*100;
+    target.innerHTML="<div class='compare-result-heading'>Общо потребление</div><div class='compare-result-metrics'><div class='compare-metric'><span>"+first+" г.</span><strong>"+fmt(a)+" <small>kWh</small></strong></div><div class='compare-metric'><span>"+second+" г.</span><strong>"+fmt(b)+" <small>kWh</small></strong></div><div class='compare-metric compare-difference'><span>Разлика</span><strong>"+(diff>0?"+":"")+fmt(diff)+" <small>kWh</small></strong><em>"+(pct===null?"няма база за процент":(pct>0?"+":"")+fmt(pct)+"%")+"</em></div></div>";
+  }catch(error){
+    target.textContent="Грешка при сравнение: "+(error?.message||"неизвестна грешка");
+  }finally{
+    button.disabled=false;
   }
-  const a=yearTotal(first),b=yearTotal(second),diff=b-a,pct=a===0?null:diff/a*100;
-  target.innerHTML="<div class='compare-result-heading'>Общо потребление</div><div class='compare-result-metrics'><div class='compare-metric'><span>"+first+" г.</span><strong>"+fmt(a)+" <small>kWh</small></strong></div><div class='compare-metric'><span>"+second+" г.</span><strong>"+fmt(b)+" <small>kWh</small></strong></div><div class='compare-metric compare-difference'><span>Разлика</span><strong>"+(diff>0?"+":"")+fmt(diff)+" <small>kWh</small></strong><em>"+(pct===null?"няма база за процент":(pct>0?"+":"")+fmt(pct)+"%")+"</em></div></div>";
 }
 async function compareMonthsByYear(){
   const first=Number($("compareYear1").value),second=Number($("compareYear2").value);
@@ -658,9 +665,16 @@ function checkReadingReminder(){
 }
 async function enableReadingNotifications(){
   if(!("Notification" in window)){$("notificationStatus").textContent="Този браузър не поддържа известия.";return;}
-  const permission=await Notification.requestPermission();
-  $("notificationStatus").textContent=permission==="granted"?"Известията са разрешени. Напомнянето се проверява при отваряне на приложението.":"Разрешението за известия не е дадено.";
-  checkReadingReminder();
+  $("enableNotifications").disabled=true;
+  try{
+    const permission=await Notification.requestPermission();
+    $("notificationStatus").textContent=permission==="granted"?"Известията са разрешени. Напомнянето се проверява при отваряне на приложението.":"Разрешението за известия не е дадено.";
+    checkReadingReminder();
+  }catch(error){
+    $("notificationStatus").textContent="Неуспешна заявка за разрешение за известия: "+(error?.message||"неизвестна грешка");
+  }finally{
+    $("enableNotifications").disabled=false;
+  }
 }
 async function loadCorrectionHistory(){
   const target=$("correctionHistory");
