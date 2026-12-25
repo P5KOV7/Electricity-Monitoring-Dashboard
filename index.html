@@ -352,7 +352,6 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
    <p class="sub">Панел за наблюдение на консумацията на електроенергия</p>
  </div>
  <div class="syncinfo">
-   <span class="pill">T1 + T2</span>
    <span class="syncstatus" id="syncstatus">Свързване...</span>
    <span class="profile-name" id="profileName" aria-label="Влязъл профил" style="display:none"></span>
    <button class="secondary theme-toggle" id="themeToggle" type="button" aria-pressed="false">🌙 Тъмна тема</button>
@@ -1186,7 +1185,45 @@ function annualReportHtml(year,map){
  const ds=makeDates(year,reportDay);let t1=0,t2=0,count=0;
  const rows=ds.map((date,i)=>{const x=map[i]||{},p=map[i-1];date=x.report_date?displayDate(x.report_date):date;const a=i&&p&&x.t1!==undefined?x.t1-p.t1:null;const b=i&&p&&x.t2!==undefined?x.t2-p.t2:null;const ok=a!==null&&b!==null&&a>=0&&b>=0;if(ok){t1+=a;t2+=b;count++;}return "<tr><td>"+date+"</td><td>"+labels[i]+"</td><td>"+(x.t1??"—")+"</td><td>"+(x.t2??"—")+"</td><td>"+(ok?fmt(a):"—")+"</td><td>"+(ok?fmt(b):"—")+"</td><td>"+(ok?fmt(a+b):"—")+"</td></tr>";}).join("");
  const total=t1+t2,cost=periodCost(t1,t2);
- return "<!doctype html><html lang='bg'><meta charset='utf-8'><title>ЕлектроПанел "+year+"</title><body onload='window.print()'><style>body{font:14px Arial;margin:24px;color:#172033}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #ccd6e3;padding:7px;text-align:right}th{background:#f1f5f9}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}.summary{display:flex;gap:20px;flex-wrap:wrap;margin:18px 0}</style><h1>ЕлектроПанел — "+year+"</h1><p>Панел за наблюдение на консумацията на електроенергия</p><div class='summary'><div>Общо: "+fmt(total)+" kWh</div><div>T1: "+fmt(t1)+" kWh</div><div>T2: "+fmt(t2)+" kWh</div><div>Валидни периоди: "+count+"</div>"+(cost===null?"":"<div>Ориентировъчна стойност: "+fmt(cost)+" €</div>")+"</div><table><thead><tr><th>Дата</th><th>Период</th><th>T1 показание</th><th>T2 показание</th><th>Разход T1</th><th>Разход T2</th><th>Общо kWh</th></tr></thead><tbody>"+rows+"</tbody></table><p>Стойността е ориентировъчна и използва текущите тарифи, ако са зададени.</p></body></html>";
+ return "<!doctype html><html lang='bg'><meta charset='utf-8'><title>ЕлектроПанел "+year+"</title><body onload='window.print()'><style>body{font:14px Arial;margin:24px;color:#172033}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #ccd6e3;padding:7px;text-align:right}th{background:#f1f5f9}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}.summary{display:flex;gap:20px;flex-wrap:wrap;margin:18px 0}
+/* Ясни, наситени бутони с отчетлив hover ефект във всички теми */
+button:not(.danger),
+.restore-button{
+  background:#087f35!important;
+  color:#fff!important;
+  border:1px solid #16a34a!important;
+  box-shadow:0 2px 5px #0003;
+  transition:background-color .14s ease,border-color .14s ease,box-shadow .14s ease,transform .14s ease;
+}
+button:not(.danger):hover,
+.restore-button:hover{
+  background:#22c55e!important;
+  border-color:#86efac!important;
+  box-shadow:0 0 0 3px #22c55e55,0 4px 12px #0005!important;
+  transform:translateY(-1px);
+}
+button.danger{
+  background:#c62828!important;
+  color:#fff!important;
+  border:1px solid #ef4444!important;
+  box-shadow:0 2px 5px #0003;
+  transition:background-color .14s ease,border-color .14s ease,box-shadow .14s ease,transform .14s ease;
+}
+button.danger:hover{
+  background:#f04444!important;
+  border-color:#fca5a5!important;
+  box-shadow:0 0 0 3px #ef444455,0 4px 12px #0005!important;
+  transform:translateY(-1px);
+}
+button:not(:disabled):focus-visible,
+.restore-button:focus-visible{
+  outline:3px solid #86efac;
+  outline-offset:2px;
+}
+button.danger:not(:disabled):focus-visible{
+  outline-color:#fca5a5;
+}
+</style><h1>ЕлектроПанел — "+year+"</h1><p>Панел за наблюдение на консумацията на електроенергия</p><div class='summary'><div>Общо: "+fmt(total)+" kWh</div><div>T1: "+fmt(t1)+" kWh</div><div>T2: "+fmt(t2)+" kWh</div><div>Валидни периоди: "+count+"</div>"+(cost===null?"":"<div>Ориентировъчна стойност: "+fmt(cost)+" €</div>")+"</div><table><thead><tr><th>Дата</th><th>Период</th><th>T1 показание</th><th>T2 показание</th><th>Разход T1</th><th>Разход T2</th><th>Общо kWh</th></tr></thead><tbody>"+rows+"</tbody></table><p>Стойността е ориентировъчна и използва текущите тарифи, ако са зададени.</p></body></html>";
 }
 async function exportAnnualPdf(){
  const status=$("reportStatus"),button=$("exportAnnualPdf");button.disabled=true;status.textContent="Подготвяне на годишния отчет...";
