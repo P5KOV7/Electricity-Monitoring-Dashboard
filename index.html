@@ -12,7 +12,7 @@
 
 <style>
 :root{color-scheme:light;--page-bg:#f4f7fb;--surface:#fff;--surface-soft:#f8fafc;--text:#172033;--muted:#6b778c;--muted-strong:#617087;--border:#e3e9f1;--border-soft:#edf0f4;--field-bg:#fff;--field-border:#ccd6e3;--table-head:#f8fafc;--button-soft:#eaf1f8;--button-soft-text:#24415f;--pill-bg:#e5f2ff;--pill-text:#15558a;--notice-bg:#fff8e6;--notice-border:#f4dfaa;--notice-text:#76551a;--success-bg:#e8f6ef;--success-text:#16734b;--danger-bg:#fff0f0;--danger-text:#a52b2b;--shadow:0 3px 12px #17203308;--chart-grid:#e4eaf1;--chart-text:#68768b;--chart-text-strong:#334155;--chart-empty:#778397;--chart-t1:#2f83c5;--chart-t2:#f0a33a;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--text);background:var(--page-bg)}
-:root[data-theme="dark"]{color-scheme:dark;--page-bg:#101722;--surface:#1a2533;--surface-soft:#202d3d;--text:#e7edf5;--muted:#a5b2c3;--muted-strong:#b5c1d0;--border:#344356;--border-soft:#2b394b;--field-bg:#15202d;--field-border:#43546a;--table-head:#202d3d;--button-soft:#2a3a4e;--button-soft-text:#d9e6f5;--pill-bg:#203d59;--pill-text:#b9ddff;--notice-bg:#3a3020;--notice-border:#66502c;--notice-text:#f2d69a;--success-bg:#1d3b32;--success-text:#91e0bd;--danger-bg:#442a30;--danger-text:#ffb6bf;--shadow:0 3px 14px #0005;--chart-grid:#354457;--chart-text:#a5b2c3;--chart-text-strong:#d4deea;--chart-empty:#a5b2c3;--chart-t1:#55a9e8;--chart-t2:#f2b85c}
+:root[data-theme="dark"]{color-scheme:dark;--page-bg:#111;--surface:#1c1c1c;--surface-soft:#262626;--text:#f2f2f2;--muted:#a3a3a3;--muted-strong:#c2c2c2;--border:#3a3a3a;--border-soft:#303030;--field-bg:#242424;--field-border:#505050;--table-head:#292929;--button-soft:#303030;--button-soft-text:#ededed;--pill-bg:#303030;--pill-text:#e0e0e0;--notice-bg:#292929;--notice-border:#484848;--notice-text:#e0e0e0;--success-bg:#26332b;--success-text:#b8d5c1;--danger-bg:#382929;--danger-text:#e8bcbc;--shadow:0 3px 14px #0008;--chart-grid:#414141;--chart-text:#a3a3a3;--chart-text-strong:#e0e0e0;--chart-empty:#a3a3a3;--chart-t1:#c4c4c4;--chart-t2:#777}
 *{box-sizing:border-box}body{margin:0;padding:24px;background:var(--page-bg);color:var(--text);transition:background-color .2s,color .2s}.wrap{max-width:1050px;margin:auto}
 .card,.panel{background:var(--surface);border-color:var(--border);box-shadow:var(--shadow);color:var(--text)}
 .sub{color:var(--muted-strong)}.k,.unit,.forecast-note,.chart-caption{color:var(--muted)}
@@ -31,6 +31,8 @@ table th{background:var(--table-head);color:var(--muted-strong)}
 .chart-block h3,.stats-block h3{color:var(--chart-text-strong)}
 footer{color:var(--muted)}
 .theme-toggle{white-space:nowrap}
+.profile-name{display:inline-flex;align-items:center;max-width:230px;min-height:34px;padding:7px 11px;border:1px solid var(--border);border-radius:20px;background:var(--surface-soft);color:var(--text);font-size:13px;font-weight:650;overflow-wrap:anywhere}
+@media(max-width:760px){.profile-name{max-width:100%;min-width:0;justify-content:center;text-align:center}}
 header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
 h1{font-size:clamp(24px,4vw,34px);margin:0 0 6px}.sub{color:#617087;margin:0}
 .pill{background:#e5f2ff;color:#15558a;padding:7px 11px;border-radius:20px;font-size:13px;font-weight:650}
@@ -312,6 +314,7 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  <div class="syncinfo">
    <span class="pill">T1 + T2</span>
    <span class="syncstatus" id="syncstatus">Свързване...</span>
+   <span class="profile-name" id="profileName" aria-label="Влязъл профил" style="display:none"></span>
    <button class="secondary theme-toggle" id="themeToggle" type="button" aria-pressed="false">🌙 Тъмна тема</button>
    <button class="secondary" onclick="logout()">Изход</button>
  </div>
@@ -661,8 +664,16 @@ async function logout(){
   if(channel){await sb.removeChannel(channel);channel=null;}
   await sb.auth.signOut();currentUser=null;showmonitoring(false);$("password").value="";
 }
+function displayProfileName(user){
+  const meta=user?.user_metadata||{};
+  const name=meta.username||meta.user_name||meta.full_name||meta.name||meta.display_name||(user?.email?user.email.split("@")[0]:"Потребител");
+  return String(name).trim()||"Потребител";
+}
 async function startApp(){
-  showmonitoring(true);reportDay=normalizeReportDay(currentUser?.user_metadata?.report_day);
+  showmonitoring(true);
+  const profileName=$("profileName");
+  if(profileName){profileName.textContent="Профил: "+displayProfileName(currentUser);profileName.style.display="inline-flex";}
+  reportDay=normalizeReportDay(currentUser?.user_metadata?.report_day);
   if(!$("yearSelect").options.length)setupYears();
   $("reportDaySelect").value=String(reportDay);$("reportDayStatus").textContent="Отчетен ден: "+reportDay+". Настройката е лична за този профил.";
   loadLocalYear();populateDates();
@@ -1158,7 +1169,7 @@ async function init(){
   if(sessionData.session){currentUser=sessionData.session.user;await startApp();}
   else showmonitoring(false);
   sb.auth.onAuthStateChange((event,session)=>{
-    if(event==="SIGNED_OUT"){currentUser=null;showmonitoring(false);}
+    if(event==="SIGNED_OUT"){currentUser=null;$("profileName").textContent="";$("profileName").style.display="none";showmonitoring(false);}
     if(event==="PASSWORD_RECOVERY"){
       currentUser=session?.user||null;
       showmonitoring(false);
