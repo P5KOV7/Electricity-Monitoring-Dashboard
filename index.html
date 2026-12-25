@@ -489,6 +489,33 @@ button.danger:not(:disabled):focus-visible{
   }
 }
 
+
+/* Единен изглед на действията и резултатите от сравненията */
+.compare-action{min-width:0}
+#compareBtn,#compareMonthsBtn{width:100%;min-height:38px}
+.compare-month-actions{display:grid;grid-template-columns:minmax(0,1fr);margin-top:12px}
+.compare-result-card{
+  margin-top:12px;padding:15px 16px;border:1px solid var(--border);
+  border-radius:14px;background:var(--surface-soft);min-width:0;
+}
+#yearCompareCard:not(.is-visible):not(:has(.compare-result-heading)){background:var(--surface-soft)}
+#compareResult{margin:0;line-height:1.5}
+.compare-result-heading{font-size:13px;font-weight:700;color:var(--muted-strong);margin-bottom:12px}
+.compare-result-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.compare-metric{display:flex;flex-direction:column;gap:7px;min-width:0;padding:13px;border:1px solid var(--border);border-radius:11px;background:var(--surface)}
+.compare-metric span{font-size:12px;color:var(--muted);font-weight:650}
+.compare-metric strong{font-size:clamp(18px,2.2vw,24px);line-height:1.2;overflow-wrap:anywhere}
+.compare-metric strong small{font-size:12px;font-weight:600;color:var(--muted)}
+.compare-metric em{font-size:12px;font-style:normal;color:var(--muted-strong)}
+@media(max-width:760px){
+  .compare-action{grid-column:1/-1}
+  #compareBtn,#compareMonthsBtn{min-height:38px}
+  .compare-result-card{padding:12px;margin-top:10px}
+  .compare-result-metrics{grid-template-columns:minmax(0,1fr);gap:8px}
+  .compare-metric{padding:11px 12px;gap:5px}
+  .compare-metric strong{font-size:20px}
+}
+
 </style>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#24415f">
@@ -681,11 +708,13 @@ button.danger:not(:disabled):focus-visible{
    <label for="compareYear2">Втора година</label>
    <select id="compareYear2" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select>
   </div>
-  <div><button class="secondary" id="compareBtn">Сравни годините</button></div>
+  <div class="compare-action"><button class="secondary" id="compareBtn">Сравни годините</button></div>
  </div>
- <p class="k" id="compareResult">Избери две различни години, за да сравниш общото им потребление.</p>
- <div class="actions"><button class="secondary" id="compareMonthsBtn">Сравни по месеци</button></div>
- <div class="tablewrap" id="monthlyCompare" style="margin-top:12px"></div>
+ <div class="compare-result-card" id="yearCompareCard">
+  <p class="k" id="compareResult">Избери две различни години, за да сравниш общото им потребление.</p>
+ </div>
+ <div class="actions compare-month-actions"><button class="secondary" id="compareMonthsBtn">Сравни по месеци</button></div>
+ <div class="tablewrap compare-result-card" id="monthlyCompare" style="margin-top:12px"></div>
 </section>
 
 
@@ -1189,19 +1218,24 @@ function setupYears(){
 }
 async function compareSelectedYears(){
   const first=Number($("compareYear1").value),second=Number($("compareYear2").value);
-  if(!Number.isInteger(first)||!Number.isInteger(second)||first<2027||second<2027||first===second){$("compareResult").textContent="Избери две различни години.";return;}
-  $("compareResult").textContent="Изчисляване...";
+  const target=$("compareResult"),card=$("yearCompareCard");
+  card.classList.add("is-visible");
+  if(!Number.isInteger(first)||!Number.isInteger(second)||first<2027||second<2027||first===second){target.textContent="Избери две различни години.";return;}
+  target.textContent="Изчисляване...";
   const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2").eq("user_id",currentUser.id);
-  if(error){$("compareResult").textContent="Грешка при сравнение: "+error.message;return;}
+  if(error){target.textContent="Грешка при сравнение: "+error.message;return;}
   function yearTotal(year){
     const map={};
     (rows||[]).forEach(r=>{const id=Number(r.id);if(belongsToYear(id,year))map[rowIndex(id,year)]={t1:Number(r.t1),t2:Number(r.t2)};});
     let sum=0;
-    for(let i=1;i<13;i++)if(map[i]&&map[i-1])sum+=(map[i].t1-map[i-1].t1)+(map[i].t2-map[i-1].t2);
+    for(let i=1;i<13;i++)if(map[i]&&map[i-1]){
+      const t1=map[i].t1-map[i-1].t1,t2=map[i].t2-map[i-1].t2;
+      if(Number.isFinite(t1)&&Number.isFinite(t2)&&t1>=0&&t2>=0)sum+=t1+t2;
+    }
     return sum;
   }
-  const a=yearTotal(first),b=yearTotal(second),diff=a-b,pct=b===0?null:diff/b*100;
-  $("compareResult").textContent=first+": "+fmt(a)+" kWh · "+second+": "+fmt(b)+" kWh · Разлика: "+fmt(diff)+" kWh"+(pct===null?"":" ("+fmt(pct)+"%)");
+  const a=yearTotal(first),b=yearTotal(second),diff=b-a,pct=a===0?null:diff/a*100;
+  target.innerHTML="<div class='compare-result-heading'>Общо потребление</div><div class='compare-result-metrics'><div class='compare-metric'><span>"+first+" г.</span><strong>"+fmt(a)+" <small>kWh</small></strong></div><div class='compare-metric'><span>"+second+" г.</span><strong>"+fmt(b)+" <small>kWh</small></strong></div><div class='compare-metric compare-difference'><span>Разлика (втора − първа)</span><strong>"+(diff>0?"+":"")+fmt(diff)+" <small>kWh</small></strong><em>"+(pct===null?"няма база за процент":(pct>0?"+":"")+fmt(pct)+"%")+"</em></div></div>";
 }
 async function compareMonthsByYear(){
   const first=Number($("compareYear1").value),second=Number($("compareYear2").value);
