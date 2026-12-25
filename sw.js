@@ -1,4 +1,4 @@
-const CACHE_NAME = "electricity-monitoring-v47";
+const CACHE_NAME = "electricity-monitoring-v48";
 
 const APP_FILES = [
   "./",
