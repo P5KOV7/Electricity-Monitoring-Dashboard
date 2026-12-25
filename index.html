@@ -365,6 +365,65 @@ button.danger:not(:disabled):focus-visible{
   color:#16803c;
 }
 
+
+/* По-компактна и подредена горна лента на мобилни устройства */
+@media(max-width:760px){
+  header{align-items:flex-start}
+  header>div:first-child{flex:1 1 100%}
+  .syncinfo{
+    width:100%;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    align-items:center;
+    gap:8px;
+  }
+  .syncinfo .syncstatus{
+    grid-column:1;
+    grid-row:1;
+    min-width:0;
+    padding:7px 9px;
+    text-align:center;
+    line-height:1.25;
+    overflow-wrap:anywhere;
+  }
+  .syncinfo .profile-name{
+    grid-column:2;
+    grid-row:1;
+    display:inline-flex;
+    width:100%;
+    min-width:0;
+    max-width:none;
+    min-height:34px;
+    justify-content:center;
+    padding:6px 9px;
+    font-size:12px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .syncinfo .theme-toggle,
+  .syncinfo button.danger{
+    width:100%;
+    min-width:0;
+    min-height:38px;
+    padding:7px 10px;
+    font-size:13px;
+    line-height:1.2;
+    white-space:nowrap;
+  }
+  .syncinfo .theme-toggle{grid-column:1;grid-row:2}
+  .syncinfo button.danger{grid-column:2;grid-row:2}
+  .syncinfo:has(.profile-name[style*="display:none"]) .syncstatus{
+    grid-column:1/-1;
+  }
+}
+@media(max-width:380px){
+  .syncinfo{gap:6px}
+  .syncinfo .theme-toggle,
+  .syncinfo button.danger{font-size:12px;padding:7px 6px}
+  .syncinfo .syncstatus{font-size:11px}
+}
+
 </style>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#24415f">
