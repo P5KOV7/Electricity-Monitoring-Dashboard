@@ -26,7 +26,7 @@ SET report_date = (
 )::date
 WHERE report_date IS NULL;
 
-DO $
+DO $do$
 BEGIN
   IF EXISTS (
     SELECT 1
@@ -36,14 +36,14 @@ BEGIN
     RAISE EXCEPTION 'Има показания без report_date. Миграцията е прекратена.';
   END IF;
 END
-$;
+$do$;
 
 -- Съвместимост със стари отворени версии на приложението:
 -- ако клиентът не изпрати report_date, автоматично се запазва старият график на 7-мо число.
 CREATE OR REPLACE FUNCTION public.electricity_readings_set_legacy_report_date()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $fn$
 BEGIN
   IF NEW.report_date IS NULL THEN
     IF NEW.id BETWEEN 0 AND 12 THEN
@@ -59,7 +59,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$fn$;
 
 DROP TRIGGER IF EXISTS electricity_readings_report_date_fallback
   ON public.electricity_readings;
