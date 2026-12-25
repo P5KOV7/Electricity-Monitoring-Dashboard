@@ -249,15 +249,17 @@ function subscribeRealtime(){
     .on("postgres_changes",{event:"*",schema:"public",table:"electricity_readings",filter:"user_id=eq."+subscribedUserId},payload=>{
       if(currentUser?.id!==subscribedUserId)return;
       const eventRow=payload.eventType==="DELETE"?payload.old:payload.new;
-      if(!eventRow||eventRow.user_id!==subscribedUserId)return;
+      if(!eventRow||(payload.eventType!=="DELETE"&&eventRow.user_id!==subscribedUserId))return;
       const rawId=Number(eventRow.id);
       if(!Number.isInteger(rawId)||!belongsToYear(rawId,selectedYear))return;
       if(payload.eventType==="DELETE")delete data[rowIndex(rawId,selectedYear)];
       else if(payload.new){
-        const i=rowIndex(rawId,selectedYear),t1=payload.new.t1,t2=payload.new.t2,reportDate=payload.new.report_date;
+        const i=rowIndex(rawId,selectedYear),t1=payload.new.t1,t2=payload.new.t2;
+        let reportDate=payload.new.report_date;
         if(!Number.isInteger(i)||i<0||i>12||t1===null||t2===null||typeof t1==="boolean"||typeof t2==="boolean"||
-           !Number.isFinite(Number(t1))||!Number.isFinite(Number(t2))||Number(t1)<0||Number(t2)<0||
-           typeof reportDate!=="string"||!/^(\d{4})-(\d{2})-(\d{2})$/.test(reportDate)||
+           !Number.isFinite(Number(t1))||!Number.isFinite(Number(t2))||Number(t1)<0||Number(t2)<0)return;
+        if(reportDate===null||reportDate===undefined||reportDate==="")reportDate=dateToISO(makeDates(selectedYear,reportDay)[i]);
+        if(typeof reportDate!=="string"||!/^(\d{4})-(\d{2})-(\d{2})$/.test(reportDate)||
            Number.isNaN(new Date(reportDate+"T00:00:00Z").getTime())||
            new Date(reportDate+"T00:00:00Z").toISOString().slice(0,10)!==reportDate)return;
         data[i]={t1:Number(t1),t2:Number(t2),report_date:reportDate};
