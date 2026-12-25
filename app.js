@@ -12,7 +12,6 @@ let currentUser=null;
 let channel=null;
 let busy=false;
 let key="";
-let cloudRows=[];
 let tariffs={t1:null,t2:null};
 let resizeFrame=0;
 let cloudLoadRequest=0;
@@ -86,31 +85,19 @@ async function loadCloud(){
   if(!userId)throw new Error("Няма активна потребителска сесия.");
   setSyncStatus("Зареждане...");
   const bounds=yearBounds(year);
-  let firstResult;
+  let result;
   try{
-    firstResult=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",userId).order("id");
+    result=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",userId).gte("id",bounds[0]).lte("id",bounds[1]).order("id");
   }catch(error){
     if(requestId!==cloudLoadRequest)return;
     throw error;
   }
-  const {data:rows,error}=firstResult;
-  if(requestId!==cloudLoadRequest||userId!==currentUser?.id||year!==selectedYear)return;
-  if(error)throw error;
-  cloudRows=rows||[];
-  let secondResult;
-  try{
-    secondResult=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",userId).gte("id",bounds[0]).lte("id",bounds[1]).order("id");
-  }catch(error){
-    if(requestId!==cloudLoadRequest)return;
-    throw error;
-  }
-  const {data:fresh,error:freshError}=secondResult;
+  const {data:fresh,error:freshError}=result;
   if(requestId!==cloudLoadRequest||userId!==currentUser?.id||year!==selectedYear)return;
   if(freshError)throw freshError;
   data={};
   (fresh||[]).forEach(r=>{const i=rowIndex(Number(r.id),year);data[i]={t1:Number(r.t1),t2:Number(r.t2),report_date:r.report_date||dateToISO(makeDates(year,7)[i])};});
   populateDates();
-  cloudRows=cloudRows.filter(r=>!belongsToYear(Number(r.id),year)).concat(fresh||[]);
   persistLocal();
   setSyncStatus("Синхронизирано");
 }
