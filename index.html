@@ -984,13 +984,6 @@ $("save").onclick=async()=>{
     }
   }
   const previous=data[i];
-  if(previous&&(Number(previous.t1)!==a||Number(previous.t2)!==b)){
-    const {error:auditError}=await sb.from("electricity_reading_changes").insert({
-      user_id:currentUser.id,reading_year:selectedYear,period_index:i,
-      old_t1:Number(previous.t1),old_t2:Number(previous.t2),new_t1:a,new_t2:b
-    });
-    if(auditError){$("formmsg").textContent="Корекцията не е записана в историята. Провери таблицата electricity_reading_changes в Supabase. "+auditError.message;return;}
-  }
   busy=true;$("save").disabled=true;$("formmsg").textContent="Записване...";
   const reportDate=previous?.report_date||dateToISO(dates[i]);
   let saveError=null;
@@ -1000,7 +993,20 @@ $("save").onclick=async()=>{
   }catch(error){saveError=error;}
   finally{busy=false;$("save").disabled=false;}
   if(saveError){$("formmsg").textContent="Грешка при запис: "+saveError.message;return;}
-  data[i]={t1:a,t2:b,report_date:reportDate};populateDates();persistLocal();loadCorrectionHistory();$("formmsg").textContent="Показанията са запазени.";setSyncStatus("Синхронизирано");
+  data[i]={t1:a,t2:b,report_date:reportDate};populateDates();persistLocal();
+  let auditWarning="";
+  if(previous&&(Number(previous.t1)!==a||Number(previous.t2)!==b)){
+    try{
+      const {error:auditError}=await sb.from("electricity_reading_changes").insert({
+        user_id:currentUser.id,reading_year:selectedYear,period_index:i,
+        old_t1:Number(previous.t1),old_t2:Number(previous.t2),new_t1:a,new_t2:b
+      });
+      if(auditError)throw auditError;
+    }catch(error){
+      auditWarning=" Показанията са запазени, но историята на корекцията не е записана: "+error.message;
+    }
+  }
+  loadCorrectionHistory();$("formmsg").textContent="Показанията са запазени."+auditWarning;setSyncStatus("Синхронизирано");
 };
 $("clearform").onclick=()=>{$("t1").value="";$("t2").value="";$("formmsg").textContent="";};
 
@@ -1319,11 +1325,14 @@ $("restore").onchange=async e=>{
     if(!confirm("Възстановяването ще замени показанията само за "+selectedYear+" г. Да продължа ли?"))return;
     $("formmsg").textContent="Възстановяване...";
     const b=yearBounds(selectedYear);
-    const {error:deleteError}=await sb.from("electricity_readings").delete().eq("user_id",currentUser.id).gte("id",b[0]).lte("id",b[1]);
-    if(deleteError)throw deleteError;
     Object.entries(restored).forEach(([id,v])=>{if(!v.report_date)v.report_date=dateToISO(makeDates(selectedYear,7)[Number(id)]);});
     const records=Object.entries(restored).map(([id,v])=>({user_id:currentUser.id,id:rowId(selectedYear,Number(id)),t1:v.t1,t2:v.t2,report_date:v.report_date}));
+    const {data:existing,error:readError}=await sb.from("electricity_readings").select("id").eq("user_id",currentUser.id).gte("id",b[0]).lte("id",b[1]);
+    if(readError)throw readError;
     if(records.length){const {error}=await sb.from("electricity_readings").upsert(records,{onConflict:"user_id,id"});if(error)throw error;}
+    const keepIds=new Set(records.map(record=>record.id));
+    const obsolete=(existing||[]).map(row=>Number(row.id)).filter(id=>!keepIds.has(id));
+    if(obsolete.length){const {error}=await sb.from("electricity_readings").delete().eq("user_id",currentUser.id).in("id",obsolete);if(error)throw error;}
     data=restored;populateDates();persistLocal();loadForm();$("formmsg").textContent="Резервното копие за "+selectedYear+" г. е възстановено.";
   }catch(err){alert("Грешка: "+err.message);}
   finally{e.target.value="";}
@@ -1331,11 +1340,13 @@ $("restore").onchange=async e=>{
 $("reset").onclick=async()=>{
   if(!confirm("Сигурен ли си, че искаш да изтриеш показанията само за "+selectedYear+" г.?"))return;
   $("reset").disabled=true;
-  const b=yearBounds(selectedYear);
-  const {error}=await sb.from("electricity_readings").delete().eq("user_id",currentUser.id).gte("id",b[0]).lte("id",b[1]);
-  $("reset").disabled=false;
-  if(error){alert("Грешка при изтриване: "+error.message);return;}
-  data={};persistLocal();loadForm();$("formmsg").textContent="Показанията за "+selectedYear+" г. са изтрити.";
+  try{
+    const b=yearBounds(selectedYear);
+    const {error}=await sb.from("electricity_readings").delete().eq("user_id",currentUser.id).gte("id",b[0]).lte("id",b[1]);
+    if(error)throw error;
+    data={};persistLocal();loadForm();loadCorrectionHistory();$("formmsg").textContent="Показанията за "+selectedYear+" г. са изтрити.";
+  }catch(error){alert("Грешка при изтриване: "+error.message);}
+  finally{$("reset").disabled=false;}
 };
 
 
