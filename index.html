@@ -194,6 +194,84 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  .history-table tbody td:first-child{grid-column:auto}
 }
 
+
+/* Общи подобрения за малки екрани */
+@media(max-width:760px){
+  body{padding:12px}
+  .wrap{width:100%;max-width:100%;min-width:0}
+  header{gap:12px;margin-bottom:14px}
+  header>div:first-child{min-width:0;flex:1 1 100%}
+  header .sub{line-height:1.4}
+  .syncinfo{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+  .syncinfo .pill{justify-self:start}
+  .syncinfo .syncstatus{min-width:0;overflow-wrap:anywhere}
+  .syncinfo button{width:100%;min-height:44px}
+  .panel,.card{min-width:0}
+  .panel{padding:15px;margin:12px 0;border-radius:14px}
+  .panel h2{font-size:17px;line-height:1.3}
+  .grid,.entry-grid,.compare-grid{grid-template-columns:minmax(0,1fr)}
+  .entry-grid>div,.compare-grid>div{min-width:0}
+  .actions{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+  .actions button,.actions .restore-button{width:100%;min-height:44px;margin:0}
+  button{min-height:44px;white-space:normal;line-height:1.3}
+  input,select{min-height:44px;max-width:100%;font-size:16px}
+  .notice{overflow-wrap:anywhere}
+  .loginbox{margin:18px auto;padding:18px}
+  .loginbox button{width:100%;min-height:44px}
+  .tablewrap{max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .chart-picker{width:100%;margin-left:0}
+  .chart-block-heading{display:block}
+  .chart-block-heading h3{padding-top:0;margin-bottom:12px}
+  .analytics-panel{padding:14px}
+  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats-grid .card{padding:12px}
+  .chart-frame,.analytics-charts .chart-frame{height:250px;min-width:0}
+  .chart-frame-secondary{height:230px}
+  #monthlyCompare,#correctionHistory{width:100%;min-width:0}
+  #monthlyCompare .mobile-card-table,#correctionHistory .mobile-card-table{width:100%}
+  #usageAlerts,#notificationStatus,#reportStatus,#compareResult{overflow-wrap:anywhere;line-height:1.5}
+  footer{padding:16px 8px;line-height:1.5}
+}
+@media(max-width:480px){
+  body{padding:9px}
+  .panel{padding:12px}
+  .notice{padding:10px 11px}
+  .syncinfo{grid-template-columns:1fr 1fr}
+  .syncinfo .pill{grid-column:1}
+  .syncinfo .syncstatus{grid-column:2}
+  .summary-metrics,.financial-metrics,.tariff-settings{grid-template-columns:minmax(0,1fr)}
+  .metric-card .v{font-size:22px}
+  .stats-grid{grid-template-columns:minmax(0,1fr)}
+  .stats-grid .card{padding:12px}
+  .forecast-highlight{padding:13px}
+  .chart-block{padding:11px}
+  .chart-frame,.analytics-charts .chart-frame{height:225px}
+  .chart-frame-secondary{height:215px}
+  .history-panel{padding:11px}
+  .mobile-card-table tbody tr{grid-template-columns:minmax(0,1fr)!important}
+  .mobile-card-table tbody td:first-child{grid-column:auto!important}
+}
+@media(max-width:360px){
+  .syncinfo{grid-template-columns:minmax(0,1fr)}
+  .syncinfo .pill,.syncinfo .syncstatus{grid-column:1}
+  .panel h2{font-size:16px}
+  .v{font-size:21px}
+}
+/* Подробните таблици се преобразуват в карти на телефон */
+@media(max-width:650px){
+  .mobile-card-table{display:block;width:100%;min-width:0!important;border-collapse:separate;border-spacing:0}
+  .mobile-card-table thead{display:none}
+  .mobile-card-table tbody{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+  .mobile-card-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;padding:8px 11px;border:1px solid var(--border);border-radius:12px;background:var(--surface-soft)}
+  .mobile-card-table tbody td{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0;padding:9px 0;text-align:right;font-size:13px;overflow-wrap:anywhere;border-bottom:1px solid var(--border-soft)}
+  .mobile-card-table tbody td::before{content:attr(data-label);color:var(--muted);font-size:11px;font-weight:650;text-align:left;flex:1;min-width:0}
+  .mobile-card-table tbody td:first-child{grid-column:1/-1;display:block;text-align:left;font-size:14px;font-weight:700;border-bottom:1px solid var(--border)}
+  .mobile-card-table tbody td:first-child::before{display:none}
+  .mobile-card-table tbody td:last-child{border-bottom:0}
+  .mobile-card-table tbody td:nth-child(6){font-weight:750}
+  .history-table tbody td:nth-child(7){font-weight:750}
+}
+
 </style>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#24415f">
@@ -276,7 +354,7 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 <section class="panel history-panel" id="historyPanel">
  <h2>История и месечен разход</h2>
  <div class="tablewrap history-tablewrap">
-  <table class="history-table">
+  <table class="history-table mobile-card-table">
    <thead>
     <tr>
      <th>Отчетна дата</th>
@@ -336,7 +414,7 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 <section class="panel analytics-panel" id="analyticsPanel">
  <div class="analytics-heading">
   <div>
-   <h2>Потребление и разширена статистика</h2>
+   <h2>Разширена статистика</h2>
    <p class="k">Графики и статистически анализ за избраната отчетна година.</p>
   </div>
  </div>
@@ -451,6 +529,14 @@ let key="";
 let cloudRows=[];
 let tariffs={t1:null,t2:null};
 const $=id=>document.getElementById(id);
+function decorateMobileTable(table){
+  if(!table)return;
+  table.classList.add("mobile-card-table");
+  table.style.minWidth="0";
+  const labels=Array.from(table.querySelectorAll("thead th")).map(th=>th.textContent.trim());
+  table.querySelectorAll("tbody tr").forEach(row=>Array.from(row.cells).forEach((cell,index)=>{if(labels[index])cell.dataset.label=labels[index];}));
+}
+
 function normalizeReportDay(value){const day=Number(value);return Number.isInteger(day)&&day>=1&&day<=31?day:7;}
 function makeDates(year,day=7){return Array.from({length:13},(_,i)=>{const lastDay=new Date(year,i+1,0).getDate();const d=new Date(year,i,Math.min(normalizeReportDay(day),lastDay));return String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+"."+d.getFullYear();});}
 function displayDate(iso){if(!iso)return "";const p=String(iso).slice(0,10).split("-");return p.length===3?p[2]+"."+p[1]+"."+p[0]:"";}
@@ -929,6 +1015,7 @@ async function compareMonthsByYear(){
     }
     html+="</tbody></table>";
     target.innerHTML=count?html:"<p class='k'>Няма достатъчно съпоставими месечни показания за избраните години.</p>";
+    decorateMobileTable(target.querySelector("table"));
   }catch(error){
     target.textContent="Грешка при месечното сравнение: "+error.message;
   }finally{
@@ -1039,6 +1126,7 @@ async function loadCorrectionHistory(){
       const reportDate=data[item.period_index]?.report_date?displayDate(data[item.period_index].report_date):dates[item.period_index];html+="<tr><td>"+when+"</td><td>"+reportDate+"</td><td>"+fmt(Number(item.old_t1))+" / "+fmt(Number(item.old_t2))+"</td><td>"+fmt(Number(item.new_t1))+" / "+fmt(Number(item.new_t2))+"</td></tr>";
     });
     target.innerHTML=html+"</tbody></table>";
+    decorateMobileTable(target.querySelector("table"));
   }catch(error){target.innerHTML="<p class='k'>Историята не може да се зареди. Провери дали е създадена таблицата electricity_reading_changes в Supabase. "+error.message+"</p>";}
 }
 
