@@ -43,11 +43,33 @@ function localKey(year){return "electricityMonitoring_"+currentUser.id+"_"+year+
 function userStorageKey(name){return "electricity_"+currentUser.id+"_"+name;}
 function loadLocalYear(){
   key=localKey(selectedYear);
+  data={};
   try{
     const saved=localStorage.getItem(key);
-    if(saved!==null)data=JSON.parse(saved)||{};
-    else data={};
-  }catch(e){data={};}
+    if(saved===null)return;
+    const parsed=JSON.parse(saved);
+    if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Невалиден локален формат.");
+    for(const [rawIndex,row] of Object.entries(parsed)){
+      const index=Number(rawIndex);
+      if(!Number.isInteger(index)||index<0||index>12||!row||typeof row!=="object"||Array.isArray(row))continue;
+      const t1=row.t1,t2=row.t2;
+      if(t1===null||t2===null||t1===""||t2===""||typeof t1==="boolean"||typeof t2==="boolean"||
+         !Number.isFinite(Number(t1))||!Number.isFinite(Number(t2))||Number(t1)<0||Number(t2)<0)continue;
+      let report_date;
+      if(row.report_date!==undefined&&row.report_date!==null&&row.report_date!==""){
+        const value=row.report_date;
+        if(typeof value!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)||
+           Number.isNaN(new Date(value+"T00:00:00Z").getTime())||
+           new Date(value+"T00:00:00Z").toISOString().slice(0,10)!==value)continue;
+        report_date=value;
+      }
+      data[index]={t1:Number(t1),t2:Number(t2),...(report_date?{report_date}:{})};
+    }
+  }catch(error){
+    data={};
+    setSyncStatus("Локалният кеш е невалиден — ще се заредят облачните данни");
+    console.warn("Local cache validation:",error);
+  }
 }
 function populateDates(){const selected=$("date").value;dates=makeDates(selectedYear,reportDay);$("date").innerHTML="";dates.forEach((d,i)=>{const o=document.createElement("option");o.value=i;o.textContent=(data[i]?.report_date?displayDate(data[i].report_date):d)+" — "+labels[i];$("date").appendChild(o);});if(selected!==""&&Number(selected)>=0&&Number(selected)<=12)$("date").value=selected;updateUsageNote();}
 function setSyncStatus(message){$("syncstatus").textContent=message;}
@@ -161,10 +183,7 @@ async function updatePassword(){
 async function logout(){
   const activeChannel=channel;
   channel=null;
-  if(activeChannel){
-    try{await sb.removeChannel(activeChannel);}
-    catch(error){console.warn("Realtime channel cleanup:",error);}
-  }
+  if(activeChannel)sb.removeChannel(activeChannel).catch(error=>console.warn("Realtime channel cleanup:",error));
   try{
     const {error}=await sb.auth.signOut();
     if(error)throw error;
