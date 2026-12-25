@@ -123,8 +123,24 @@ async function loadCloud(){
   const {data:fresh,error:freshError}=result;
   if(requestId!==cloudLoadRequest||userId!==currentUser?.id||year!==selectedYear)return;
   if(freshError)throw freshError;
-  data={};
-  (fresh||[]).forEach(r=>{const i=rowIndex(Number(r.id),year);data[i]={t1:Number(r.t1),t2:Number(r.t2),report_date:r.report_date||dateToISO(makeDates(year,reportDay)[i])};});
+  const nextData={};
+  for(const row of fresh||[]){
+    const id=Number(row.id),i=rowIndex(id,year);
+    const t1=row.t1,t2=row.t2;
+    if(!Number.isInteger(id)||!belongsToYear(id,year)||!Number.isInteger(i)||i<0||i>12||
+       t1===null||t2===null||typeof t1==="boolean"||typeof t2==="boolean"||
+       !Number.isFinite(Number(t1))||!Number.isFinite(Number(t2))||Number(t1)<0||Number(t2)<0){
+      throw new Error("Облачните данни съдържат невалидно показание. Локалните данни са запазени.");
+    }
+    let reportDate=row.report_date||dateToISO(makeDates(year,reportDay)[i]);
+    if(typeof reportDate!=="string"||!/^(\\d{4})-(\\d{2})-(\\d{2})$/.test(reportDate)||
+       Number.isNaN(new Date(reportDate+"T00:00:00Z").getTime())||
+       new Date(reportDate+"T00:00:00Z").toISOString().slice(0,10)!==reportDate){
+      throw new Error("Облачните данни съдържат невалидна отчетна дата. Локалните данни са запазени.");
+    }
+    nextData[i]={t1:Number(t1),t2:Number(t2),report_date:reportDate};
+  }
+  data=nextData;
   populateDates();
   persistLocal();
   setSyncStatus("Синхронизирано");
@@ -233,16 +249,27 @@ function subscribeRealtime(){
     .on("postgres_changes",{event:"*",schema:"public",table:"electricity_readings",filter:"user_id=eq."+subscribedUserId},payload=>{
       if(currentUser?.id!==subscribedUserId)return;
       const eventRow=payload.eventType==="DELETE"?payload.old:payload.new;
-      const rawId=Number(eventRow&&eventRow.id);
-      if(!belongsToYear(rawId,selectedYear))return;
+      if(!eventRow||eventRow.user_id!==subscribedUserId)return;
+      const rawId=Number(eventRow.id);
+      if(!Number.isInteger(rawId)||!belongsToYear(rawId,selectedYear))return;
       if(payload.eventType==="DELETE")delete data[rowIndex(rawId,selectedYear)];
-      else if(payload.new)data[rowIndex(rawId,selectedYear)]={t1:Number(payload.new.t1),t2:Number(payload.new.t2),report_date:payload.new.report_date};
+      else if(payload.new){
+        const i=rowIndex(rawId,selectedYear),t1=payload.new.t1,t2=payload.new.t2,reportDate=payload.new.report_date;
+        if(!Number.isInteger(i)||i<0||i>12||t1===null||t2===null||typeof t1==="boolean"||typeof t2==="boolean"||
+           !Number.isFinite(Number(t1))||!Number.isFinite(Number(t2))||Number(t1)<0||Number(t2)<0||
+           typeof reportDate!=="string"||!/^(\\d{4})-(\\d{2})-(\\d{2})$/.test(reportDate)||
+           Number.isNaN(new Date(reportDate+"T00:00:00Z").getTime())||
+           new Date(reportDate+"T00:00:00Z").toISOString().slice(0,10)!==reportDate)return;
+        data[i]={t1:Number(t1),t2:Number(t2),report_date:reportDate};
+      }else return;
       populateDates();persistLocal();setSyncStatus("Синхронизирано");
     })
     .on("postgres_changes",{event:"*",schema:"public",table:"electricity_tariffs",filter:"user_id=eq."+currentUser.id},payload=>{
       const row=payload.new;
-      if(!row||row.user_id!==currentUser?.id)return;
-      tariffs={t1:Number(row.t1_price),t2:Number(row.t2_price)};
+      if(!row||row.user_id!==subscribedUserId)return;
+      const t1=Number(row.t1_price),t2=Number(row.t2_price);
+      if(!Number.isFinite(t1)||!Number.isFinite(t2)||t1<0||t2<0)return;
+      tariffs={t1,t2};
       $("t1Price").value=String(tariffs.t1);
       $("t2Price").value=String(tariffs.t2);
       $("tariffMsg").textContent="Тарифите са обновени и синхронизирани.";
@@ -321,7 +348,9 @@ async function loadTariffs(){
     if(error)throw error;
     if(requestId!==tariffLoadRequest||currentUser?.id!==userId)return;
     if(row){
-      tariffs={t1:Number(row.t1_price),t2:Number(row.t2_price)};
+      const t1=Number(row.t1_price),t2=Number(row.t2_price);
+      if(!Number.isFinite(t1)||!Number.isFinite(t2)||t1<0||t2<0)throw new Error("Облачните тарифи са невалидни.");
+      tariffs={t1,t2};
       $("t1Price").value=String(tariffs.t1);$("t2Price").value=String(tariffs.t2);
       $("tariffMsg").textContent="Тарифите са синхронизирани между устройствата.";
     }else{
