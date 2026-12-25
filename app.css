@@ -512,3 +512,478 @@ button.danger:not(:disabled):focus-visible{
   .compare-metric{padding:11px 12px;gap:5px}
   .compare-metric strong{font-size:20px}
 }
+
+
+
+/* =========================================================
+   ЕлектроПанел — Premium Smart Energy Dashboard (v72)
+   Mobile-first dark visual system; existing light theme retained.
+   ========================================================= */
+:root[data-theme="dark"]{
+ color-scheme:dark;
+ --page-bg:#0b1422;
+ --surface:#111f30;
+ --surface-soft:#142638;
+ --text:#f1f5f9;
+ --muted:#91a2b8;
+ --muted-strong:#c3d0dd;
+ --border:#263d50;
+ --border-soft:#203548;
+ --field-bg:#0e1b2a;
+ --field-border:#365064;
+ --table-head:#172b3d;
+ --button-soft:#203b36;
+ --button-soft-text:#c9f7a5;
+ --pill-bg:#1e3b34;
+ --pill-text:#b8f58b;
+ --notice-bg:#2b291d;
+ --notice-border:#66552b;
+ --notice-text:#f3d48b;
+ --success-bg:#19382d;
+ --success-text:#a8efc5;
+ --danger-bg:#43252b;
+ --danger-text:#ffc3c8;
+ --shadow:0 12px 32px #0005;
+ --chart-grid:#294052;
+ --chart-text:#91a2b8;
+ --chart-text-strong:#e5edf5;
+ --chart-empty:#91a2b8;
+ --chart-t1:#f6bd60;
+ --chart-t2:#65baff;
+}
+:root[data-theme="dark"]{
+ background:var(--page-bg);
+}
+*{scroll-margin-top:88px}
+html{scroll-behavior:smooth}
+body{
+ min-height:100vh;
+ padding:22px 18px 48px;
+ background:
+  radial-gradient(ellipse at 12% 0%,#18334a66 0,transparent 36%),
+  radial-gradient(ellipse at 92% 18%,#203d2c44 0,transparent 30%),
+  var(--page-bg);
+ color:var(--text);
+}
+.wrap{
+ max-width:1180px;
+ display:flex;
+ flex-direction:column;
+ gap:0;
+}
+#monitoring[style*="display: block"]{display:contents!important}
+header{
+ order:0;
+ align-items:center;
+ padding:10px 2px 20px;
+ margin-bottom:0;
+}
+header h1{
+ display:flex;
+ align-items:center;
+ gap:11px;
+ color:var(--text);
+ font-size:clamp(25px,3vw,34px);
+ letter-spacing:-.045em;
+ font-weight:800;
+}
+header h1:before{
+ content:"ϟ";
+ display:inline-grid;
+ place-items:center;
+ width:39px;height:39px;
+ border-radius:13px;
+ background:#a3e635;
+ color:#172313;
+ font-size:27px;
+ box-shadow:0 5px 18px #a3e63530;
+}
+header .sub{
+ color:var(--muted);
+ font-size:13px;
+}
+.syncinfo{
+ display:flex;
+ align-items:center;
+ justify-content:flex-end;
+ gap:8px;
+ flex-wrap:wrap;
+}
+.syncstatus{
+ border:1px solid #28533e;
+ border-radius:999px;
+ padding:8px 12px;
+ font-size:12px;
+ font-weight:700;
+}
+:root[data-theme="dark"] .theme-toggle{
+ background:#172a3c!important;
+ color:#dce8f4!important;
+ border:1px solid #30495e!important;
+ box-shadow:none!important;
+}
+:root[data-theme="dark"] .theme-toggle:hover{
+ background:#20394e!important;
+ border-color:#4b6c83!important;
+}
+.app-nav{
+ order:1;
+ position:sticky;
+ top:8px;
+ z-index:20;
+ display:flex;
+ align-items:center;
+ gap:6px;
+ width:max-content;
+ max-width:100%;
+ overflow-x:auto;
+ margin:0 0 16px;
+ padding:6px;
+ border:1px solid #2a4054;
+ border-radius:15px;
+ background:#101e2ddd;
+ backdrop-filter:blur(16px);
+ -webkit-backdrop-filter:blur(16px);
+ box-shadow:0 8px 24px #0003;
+ scrollbar-width:none;
+}
+.app-nav::-webkit-scrollbar{display:none}
+.app-nav a{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ min-height:38px;
+ padding:8px 17px;
+ border-radius:10px;
+ color:#aebed0;
+ text-decoration:none;
+ white-space:nowrap;
+ font-size:13px;
+ font-weight:700;
+ transition:background .16s ease,color .16s ease;
+}
+.app-nav a:hover,.app-nav a:focus-visible{
+ background:#1c3043;
+ color:#fff;
+ outline:none;
+}
+.app-nav a.active{
+ color:#d8ffac;
+ background:#263c35;
+ box-shadow:inset 0 0 0 1px #486b45;
+}
+.panel,.card{
+ background:linear-gradient(145deg,#142638 0%,#101e2e 100%);
+ border:1px solid #263d50;
+ border-radius:20px;
+ box-shadow:0 12px 32px #0003;
+ color:var(--text);
+}
+.panel{
+ width:100%;
+ padding:22px;
+ margin:0 0 16px;
+}
+.panel h2{
+ color:#f1f5f9;
+ font-size:19px;
+ letter-spacing:-.025em;
+ font-weight:750;
+}
+.panel h3{color:#e4edf6}
+.k,.sub,.forecast-note,.chart-caption{color:var(--muted)}
+label{color:#b8c8d8}
+input,select{
+ min-height:44px;
+ border:1px solid #365064!important;
+ border-radius:12px!important;
+ background:#0d1a29!important;
+ color:#f1f5f9!important;
+ color-scheme:dark;
+}
+input::placeholder{color:#70849a}
+input:focus,select:focus{
+ outline:2px solid #a3e635!important;
+ outline-offset:2px;
+ border-color:#a3e635!important;
+}
+select option{background:#102033;color:#f1f5f9}
+button,.restore-button{
+ min-height:42px;
+ border-radius:12px;
+ font-weight:750;
+}
+button:not(.secondary):not(.danger),.restore-button{
+ background:#a3e635!important;
+ color:#172313!important;
+ border:1px solid #b9f45d!important;
+ box-shadow:0 5px 16px #a3e63524!important;
+}
+button:not(.secondary):not(.danger):hover,.restore-button:hover{
+ background:#b7f35c!important;
+ border-color:#d0ff8d!important;
+ box-shadow:0 0 0 3px #a3e63525,0 8px 20px #0004!important;
+}
+button.secondary{
+ background:#203b36!important;
+ color:#d4f7b2!important;
+ border:1px solid #3b654a!important;
+ box-shadow:none!important;
+}
+button.secondary:hover{
+ background:#294b3c!important;
+ border-color:#5d8a60!important;
+}
+button.danger{
+ background:#49272d!important;
+ color:#ffc9ce!important;
+ border:1px solid #75434b!important;
+}
+button:disabled{opacity:.5!important}
+button:focus-visible,.restore-button:focus-visible{
+ outline:3px solid #c8f58a;
+ outline-offset:3px;
+}
+#forecastPanel{order:2}
+#reportSettingsPanel{order:3}
+#historyPanel{order:4}
+#analyticsPanel{order:5}
+#comparePanel{order:6}
+#controlPanel{order:7}
+#correctionPanel{order:8}
+#reportsPanel{order:9}
+
+/* Overview / dashboard hierarchy */
+#forecastPanel{
+ position:relative;
+ overflow:hidden;
+ padding:25px;
+ border-color:#2d4a5d;
+ background:
+  radial-gradient(ellipse at 100% 0%,#365b3c55 0,transparent 42%),
+  linear-gradient(135deg,#172d40 0%,#102031 72%);
+}
+#forecastPanel:before{
+ content:"ТВОЯТА ЕНЕРГИЯ";
+ display:block;
+ margin:0 0 8px;
+ color:#a3e635;
+ font-size:10px;
+ letter-spacing:.16em;
+ font-weight:850;
+}
+#forecastPanel .section-heading h2{
+ font-size:clamp(21px,3vw,27px);
+ margin-bottom:5px;
+}
+#forecastPanel .section-heading .k{max-width:720px}
+.summary-metrics,.financial-metrics{gap:12px}
+.metric-card{
+ padding:17px;
+ border-radius:16px;
+ background:#0d1b2b99;
+ border:1px solid #2b4357;
+ box-shadow:none;
+}
+.metric-card .k{font-size:12px;font-weight:650}
+.metric-card .v{
+ margin-top:9px;
+ color:#a3e635!important;
+ font-size:clamp(23px,3vw,31px);
+ letter-spacing:-.035em;
+}
+.metric-card .unit{color:#9aadc1!important}
+.forecast-highlight{
+ position:relative;
+ overflow:hidden;
+ margin-top:14px;
+ padding:20px 22px;
+ border:1px solid #46624b;
+ border-radius:17px;
+ background:linear-gradient(110deg,#263f35 0%,#172f35 100%);
+}
+.forecast-highlight .k{color:#c0d5c1;font-weight:700}
+.forecast-value{
+ color:#c2f77b!important;
+ font-size:clamp(29px,4vw,39px);
+ letter-spacing:-.04em;
+}
+.forecast-highlight .forecast-note{color:#a7bdaf}
+.finance-subsection{
+ margin-top:24px;
+ padding-top:21px;
+ border-top:1px solid #294154;
+}
+.tariff-settings{gap:12px}
+.financial-metrics .metric-card{background:#102235}
+.analytics-panel{padding:23px}
+.analytics-heading{margin-bottom:16px}
+.stats-block{margin-bottom:18px}
+.stats-grid .card{
+ padding:15px;
+ background:#102235;
+ border-color:#2a4256;
+ box-shadow:none;
+}
+.stats-grid .v{color:#a3e635!important}
+.chart-block{
+ background:#0e1c2b;
+ border:1px solid #2a4256;
+ border-radius:17px;
+ padding:17px;
+}
+.chart-block h3,.stats-block h3{color:#e5edf5}
+.chart-picker select{min-width:220px}
+.chart-frame{border-radius:12px}
+.chart-caption{line-height:1.55}
+canvas{touch-action:pan-y}
+
+/* Entry form: clear two-tariff focus */
+#reportSettingsPanel{
+ background:linear-gradient(145deg,#142638,#101e2e);
+}
+#reportSettingsPanel>h2:first-child{
+ display:flex;
+ align-items:center;
+ gap:9px;
+}
+#reportSettingsPanel>h2:first-child:before{
+ content:"⚙";
+ display:grid;
+ place-items:center;
+ width:30px;height:30px;
+ border-radius:9px;
+ background:#203b36;
+ color:#a3e635;
+ font-size:16px;
+}
+#reportSettingsPanel>h2:nth-of-type(2){
+ margin-top:24px;
+ padding-top:20px;
+ border-top:1px solid #294154;
+ font-size:20px;
+}
+#reportSettingsPanel .entry-grid{
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:14px;
+}
+#reportSettingsPanel .entry-grid>div{
+ padding:13px;
+ border:1px solid #2b4357;
+ border-radius:14px;
+ background:#0e1c2b;
+}
+#reportSettingsPanel .entry-grid label{font-weight:700}
+#reportSettingsPanel #t1,#reportSettingsPanel #t2{
+ min-height:54px;
+ font-size:20px;
+ font-weight:750;
+ font-variant-numeric:tabular-nums;
+}
+#usageNote{
+ margin:12px 0 0;
+ padding:11px 13px;
+ border-radius:12px;
+ background:#172c3c;
+ line-height:1.55;
+}
+#reportSettingsPanel .actions{margin-top:16px}
+#save{min-width:190px}
+#historyPanel .history-table{border-collapse:separate;border-spacing:0}
+#historyPanel .history-table th{background:#172b3d;color:#b8c8d8}
+#historyPanel .history-table td{border-bottom-color:#263b4e}
+#historyPanel .history-table tbody tr:hover{background:#172b3d}
+#historyPanel .history-table tbody td:not(:first-child),
+#monthlyCompare tbody td:not(:first-child){color:#a3e635!important}
+.compare-result-card{
+ background:#0e1c2b;
+ border-color:#2b4357;
+ border-radius:15px;
+}
+.compare-metric{
+ background:#142638;
+ border-color:#30495d;
+}
+.compare-metric strong{color:#a3e635!important}
+.notice{
+ background:#2b291d;
+ border-color:#66552b;
+ color:#f3d48b;
+}
+.syncstatus{background:#19382d;color:#a8efc5}
+.profile-name{background:#142638;border-color:#30495d;color:#e5edf5}
+#correctionHistory table th{background:#172b3d;color:#b8c8d8}
+#correctionHistory table td{border-bottom-color:#263b4e}
+
+/* Login screen */
+.loginbox{
+ max-width:470px;
+ width:100%;
+ margin:clamp(36px,9vh,100px) auto;
+ padding:30px;
+ background:linear-gradient(145deg,#172c40,#101e2e);
+ border:1px solid #30495d;
+ border-radius:22px;
+ box-shadow:0 22px 60px #0006;
+}
+.loginbox h1{color:#f1f5f9}
+.loginbox .sub{margin-bottom:23px}
+.loginbox label{margin-top:12px}
+.loginbox button{width:100%;margin-top:9px}
+.loginmsg{color:#f5bdc2;line-height:1.5}
+
+/* Tablet and mobile */
+@media(max-width:760px){
+ body{padding:12px 10px 34px}
+ header{padding:7px 2px 15px;gap:12px}
+ header>div:first-child{flex:1 1 100%}
+ header h1{font-size:26px}
+ .syncinfo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .syncinfo .syncstatus{grid-column:1/-1}
+ .syncinfo .profile-name{grid-column:1/-1}
+ .syncinfo .theme-toggle,.syncinfo button.danger{width:100%;min-width:0}
+ .app-nav{
+  top:5px;
+  width:100%;
+  justify-content:space-between;
+  margin-bottom:12px;
+  border-radius:13px;
+ }
+ .app-nav a{flex:1;padding:8px 10px;font-size:12px}
+ .panel{padding:16px;border-radius:17px;margin-bottom:12px}
+ #forecastPanel{padding:18px}
+ .summary-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .summary-metrics .metric-card:last-child{grid-column:1/-1}
+ .financial-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .financial-metrics .metric-card:last-child{grid-column:1/-1}
+ #reportSettingsPanel .entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tariff-settings{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tariff-action{grid-column:1/-1}
+ .tariff-action button{width:100%}
+ .chart-block{padding:13px}
+ .chart-picker{width:100%}
+ .chart-picker select{min-width:0}
+}
+@media(max-width:480px){
+ body{padding:8px 7px 28px}
+ header h1{font-size:24px}
+ header h1:before{width:35px;height:35px}
+ .app-nav{gap:3px;padding:4px}
+ .app-nav a{min-height:36px;padding:7px 6px;font-size:11px}
+ .panel{padding:13px;border-radius:15px}
+ #forecastPanel{padding:15px}
+ .summary-metrics,.financial-metrics{gap:8px}
+ .metric-card{padding:13px}
+ .metric-card .v{font-size:22px}
+ #reportSettingsPanel .entry-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+ #reportSettingsPanel .entry-grid>div{padding:11px}
+ #reportSettingsPanel #t1,#reportSettingsPanel #t2{min-height:50px;font-size:19px}
+ .actions{grid-template-columns:minmax(0,1fr)}
+ .actions button,.actions .restore-button{min-height:42px;font-size:13px}
+ .compare-result-metrics{grid-template-columns:minmax(0,1fr)}
+ .chart-frame,.analytics-charts .chart-frame{height:230px}
+ .loginbox{padding:23px 18px;margin:32px auto}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
