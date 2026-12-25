@@ -72,7 +72,11 @@ function consumption(i,k){
   return a===null||b===null?null:a-b;
 }
 function persistLocal(){
-  localStorage.setItem(key,JSON.stringify(data));
+  try{
+    localStorage.setItem(key,JSON.stringify(data));
+  }catch(error){
+    setSyncStatus("Синхронизирано (локалният кеш не е достъпен)");
+  }
   render();
 }
 async function loadCloud(){
@@ -176,7 +180,7 @@ function subscribeRealtime(){
       if(!belongsToYear(rawId,selectedYear))return;
       if(payload.eventType==="DELETE")delete data[rowIndex(rawId,selectedYear)];
       else if(payload.new)data[rowIndex(rawId,selectedYear)]={t1:Number(payload.new.t1),t2:Number(payload.new.t2),report_date:payload.new.report_date};
-      populateDates();localStorage.setItem(key,JSON.stringify(data));render();setSyncStatus("Синхронизирано");
+      populateDates();persistLocal();setSyncStatus("Синхронизирано");
     })
     .on("postgres_changes",{event:"*",schema:"public",table:"electricity_tariffs",filter:"user_id=eq."+currentUser.id},payload=>{
       const row=payload.new;
