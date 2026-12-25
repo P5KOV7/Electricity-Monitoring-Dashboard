@@ -328,6 +328,7 @@ $("save").onclick=async()=>{
       }
     }
     if(currentUser?.id!==userId||selectedYear!==targetYear)return;
+    cloudLoadRequest++;
     data[i]={t1:a,t2:b,report_date:reportDate};populateDates();persistLocal();
     loadCorrectionHistory();
     $("formmsg").textContent="Показанията са запазени."+auditWarning;
@@ -711,6 +712,7 @@ $("restore").onchange=async e=>{
       if(error)throw new Error("Новите показания са качени, но част от старите записи не бяха изтрити. Повтори възстановяването след проверка. "+error.message);
     }
     if(userId===currentUser?.id&&targetYear===selectedYear){
+      cloudLoadRequest++;
       data=restored;populateDates();persistLocal();loadForm();
       $("formmsg").textContent="Резервното копие за "+targetYear+" г. е възстановено.";
       loadCorrectionHistory();
@@ -731,6 +733,7 @@ $("reset").onclick=async()=>{
     const {error}=await sb.from("electricity_readings").delete().eq("user_id",userId).gte("id",b[0]).lte("id",b[1]);
     if(error)throw error;
     if(currentUser?.id!==userId||selectedYear!==targetYear)return;
+    cloudLoadRequest++;
     data={};persistLocal();loadForm();loadCorrectionHistory();$("formmsg").textContent="Показанията за "+targetYear+" г. са изтрити.";
   }catch(error){if(currentUser?.id===userId&&selectedYear===targetYear)alert("Грешка при изтриване: "+error.message);}
   finally{$("reset").disabled=false;}
