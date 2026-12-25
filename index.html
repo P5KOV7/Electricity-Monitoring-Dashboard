@@ -203,17 +203,7 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
   <div><button id="saveReportDay">Запази отчетния ден</button></div>
  </div>
  <p class="k" id="reportDayStatus">Настройката се запазва в личния профил и се синхронизира между устройствата.</p>
-</section>
-
-<section class="panel" id="forecastPanel">
- <h2>Обобщение и прогноза за годишното потребление</h2>
- <div class="cards">
- <div class="card"><div class="k"><span id="totalLabel">Общо потребление за периода</span></div><div class="v" id="total">— <span class="unit">kWh</span></div></div>
- <div class="card"><div class="k">Средно на отчетен период</div><div class="v" id="average">— <span class="unit">kWh</span></div></div>
- <div class="card"><div class="k">Последен отчет</div><div class="v" id="latest" style="font-size:20px">Няма въведени данни</div></div>
-</div>
-
-<section class="panel">
+ <div style="border-top:1px solid var(--border);margin:18px 0 16px"></div>
  <h2>Въвеждане на показания</h2>
  <div class="grid entry-grid">
   <div>
@@ -221,7 +211,7 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
    <select id="yearSelect" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select>
   </div>
   <div>
-   <label for="date">Отчетна дата</label>
+   <label for="date">Месец за въвеждане</label>
    <select id="date" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select>
   </div>
   <div>
@@ -239,6 +229,16 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  </div>
  <p class="k" id="formmsg" aria-live="polite"></p>
 </section>
+
+<section class="panel" id="forecastPanel">
+ <h2>Обобщение и прогноза за годишното потребление</h2>
+ <div class="cards">
+ <div class="card"><div class="k"><span id="totalLabel">Общо потребление за периода</span></div><div class="v" id="total">— <span class="unit">kWh</span></div></div>
+ <div class="card"><div class="k">Средно на отчетен период</div><div class="v" id="average">— <span class="unit">kWh</span></div></div>
+ <div class="card"><div class="k">Последен отчет</div><div class="v" id="latest" style="font-size:20px">Няма въведени данни</div></div>
+</div>
+
+
  <div class="forecast-value" id="forecastValue">—</div>
  <p class="forecast-note">Очаквано потребление за цялата година</p>
  <p class="forecast-note" id="forecastNote">Прогнозата ще се изчисли след въвеждане на показания.</p>
