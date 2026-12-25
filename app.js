@@ -309,7 +309,7 @@ $("save").onclick=async()=>{
     }
   }
   const reportDate=previous?.report_date||dateToISO(dates[i]);
-  busy=true;$("save").disabled=true;$("formmsg").textContent="Записване...";
+  busy=true;$("save").disabled=true;$("reset").disabled=true;$("restore").disabled=true;$("formmsg").textContent="Записване...";
   try{
     const {error}=await sb.from("electricity_readings").upsert({
       user_id:userId,id:rowId(targetYear,i),t1:a,t2:b,report_date:reportDate
@@ -337,7 +337,7 @@ $("save").onclick=async()=>{
     if(currentUser?.id===userId&&selectedYear===targetYear)$("formmsg").textContent="Грешка при запис: "+error.message;
   }finally{
     busy=false;
-    $("save").disabled=false;
+    $("save").disabled=false;$("reset").disabled=false;$("restore").disabled=false;
   }
 };
 $("clearform").onclick=()=>{$("t1").value="";$("t2").value="";$("formmsg").textContent="";};
@@ -669,8 +669,9 @@ $("export").onclick=()=>{
 $("backup").onclick=()=>download("elektro_monitoring_"+selectedYear+"_backup.json",JSON.stringify(data,null,2),"application/json");
 $("restore").onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
+  if(busy){$("formmsg").textContent="Изчакай текущата операция да приключи, преди да възстановиш архив.";e.target.value="";return;}
   const targetYear=selectedYear,userId=currentUser?.id,restoreReportDay=reportDay;
-  e.target.disabled=true;
+  busy=true;$("save").disabled=true;$("reset").disabled=true;e.target.disabled=true;
   try{
     if(!userId)throw new Error("Няма активна потребителска сесия.");
     const archive=JSON.parse(await file.text());
@@ -720,14 +721,15 @@ $("restore").onchange=async e=>{
   }catch(error){
     $("formmsg").textContent="Грешка при възстановяване: "+(error?.message||"неизвестна грешка");
   }finally{
-    e.target.value="";e.target.disabled=false;
+    e.target.value="";e.target.disabled=false;busy=false;$("save").disabled=false;$("reset").disabled=false;
   }
 };
 $("reset").onclick=async()=>{
+  if(busy){$("formmsg").textContent="Изчакай текущата операция да приключи, преди да изтриеш данни.";return;}
   const targetYear=selectedYear,userId=currentUser?.id;
   if(!userId){$("formmsg").textContent="Няма активна потребителска сесия.";return;}
   if(!confirm("Сигурен ли си, че искаш да изтриеш показанията само за "+targetYear+" г.?"))return;
-  $("reset").disabled=true;
+  busy=true;$("reset").disabled=true;$("save").disabled=true;$("restore").disabled=true;
   try{
     const b=yearBounds(targetYear);
     const {error}=await sb.from("electricity_readings").delete().eq("user_id",userId).gte("id",b[0]).lte("id",b[1]);
@@ -736,7 +738,7 @@ $("reset").onclick=async()=>{
     cloudLoadRequest++;
     data={};persistLocal();loadForm();loadCorrectionHistory();$("formmsg").textContent="Показанията за "+targetYear+" г. са изтрити.";
   }catch(error){if(currentUser?.id===userId&&selectedYear===targetYear)alert("Грешка при изтриване: "+error.message);}
-  finally{$("reset").disabled=false;}
+  finally{busy=false;$("reset").disabled=false;$("save").disabled=false;$("restore").disabled=false;}
 };
 
 
