@@ -1322,3 +1322,31 @@ button.danger:focus-visible,
   outline:3px solid #fca5a5!important;
   outline-offset:3px;
 }
+
+
+/* Единен основен стил за всички бутони във формата за вход */
+#loginbox button{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-height:44px;
+  margin-top:9px;
+  padding:10px 14px;
+  background:#a3e635!important;
+  color:#172313!important;
+  border:1px solid #b9f45d!important;
+  border-radius:12px;
+  box-shadow:0 5px 16px #a3e63524!important;
+  font:inherit;
+  font-weight:750;
+  line-height:1.2;
+  transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+#loginbox button:hover{
+  background:#b7f35c!important;
+  border-color:#d0ff8d!important;
+  box-shadow:0 0 0 3px #a3e63525,0 8px 20px #0004!important;
+}
+#loginbox button:active{transform:translateY(1px)}
+#loginbox button:focus-visible{outline:3px solid #c8f58a;outline-offset:3px}
