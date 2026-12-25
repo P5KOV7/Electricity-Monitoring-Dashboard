@@ -43,6 +43,25 @@ h1{font-size:clamp(24px,4vw,34px);margin:0 0 6px}.sub{color:#617087;margin:0}
 .entry-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 .compare-grid{grid-template-columns:repeat(2,minmax(0,1fr)) auto;align-items:end}
 .forecast-value{font-size:25px;font-weight:750;margin:6px 0}.forecast-note{font-size:13px;color:#68768b;line-height:1.5}
+.consumption-finance-panel{padding:22px}
+.section-heading,.subsection-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.section-heading h2{margin-bottom:5px}
+.summary-metrics,.financial-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.metric-card{margin:0;min-width:0;padding:16px;background:var(--surface-soft);border-color:var(--border)}
+.metric-card .v{font-size:clamp(20px,2.4vw,27px);overflow-wrap:anywhere}
+.forecast-highlight{margin-top:14px;padding:18px 20px;border:1px solid var(--border);border-radius:14px;background:var(--surface-soft)}
+.forecast-highlight .k{font-weight:650}
+.forecast-value{font-size:clamp(27px,4vw,36px);font-weight:800;margin:7px 0}
+.forecast-highlight .forecast-note{margin:0;max-width:760px}
+.finance-subsection{margin-top:22px;padding-top:20px;border-top:1px solid var(--border)}
+.subsection-heading h3{font-size:16px;margin:0 0 4px}
+.subsection-heading .k{margin:0 0 14px}
+.tariff-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:12px;align-items:end}
+.tariff-action{display:flex;align-items:end}
+.tariff-action button{white-space:nowrap}
+.financial-metrics{margin-top:12px}
+.finance-disclaimer{margin:14px 0 0}
+@media(max-width:650px){.consumption-finance-panel{padding:15px}.summary-metrics,.financial-metrics,.tariff-settings{grid-template-columns:1fr}.forecast-highlight{padding:15px}.tariff-action button{width:100%}}
 select{max-width:100%}
 label{display:block;font-size:13px;color:#526078;margin-bottom:6px}
 input{width:100%;padding:11px 12px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;font-size:16px}
@@ -230,24 +249,46 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
  <p class="k" id="formmsg" aria-live="polite"></p>
 </section>
 
-<section class="panel" id="forecastPanel">
- <h2>Обобщение и прогноза за годишното потребление</h2>
- <div class="cards">
- <div class="card"><div class="k"><span id="totalLabel">Общо потребление за периода</span></div><div class="v" id="total">— <span class="unit">kWh</span></div></div>
- <div class="card"><div class="k">Средно на отчетен период</div><div class="v" id="average">— <span class="unit">kWh</span></div></div>
- <div class="card"><div class="k">Последен отчет</div><div class="v" id="latest" style="font-size:20px">Няма въведени данни</div></div>
-</div>
-
-
- <div class="forecast-value" id="forecastValue">—</div>
- <p class="forecast-note">Очаквано потребление за цялата година</p>
- <p class="forecast-note" id="forecastNote">Прогнозата ще се изчисли след въвеждане на показания.</p>
+<section class="panel consumption-finance-panel" id="forecastPanel">
+ <div class="section-heading">
+  <div>
+   <h2>Потребление и разходи</h2>
+   <p class="k">Обобщение на електроенергията, годишна прогноза и ориентировъчна финансова оценка за избраната отчетна година.</p>
+  </div>
+ </div>
+ <div class="summary-metrics">
+  <div class="card metric-card"><div class="k"><span id="totalLabel">Общо потребление за периода</span></div><div class="v" id="total">— <span class="unit">kWh</span></div></div>
+  <div class="card metric-card"><div class="k">Средно на отчетен период</div><div class="v" id="average">— <span class="unit">kWh</span></div></div>
+  <div class="card metric-card"><div class="k">Последен отчет</div><div class="v" id="latest" style="font-size:20px">Няма въведени данни</div></div>
+ </div>
+ <div class="forecast-highlight">
+  <div>
+   <div class="k">Прогнозно годишно потребление</div>
+   <div class="forecast-value" id="forecastValue">—</div>
+   <p class="forecast-note" id="forecastNote">Прогнозата ще се изчисли след въвеждане на показания.</p>
+  </div>
+ </div>
+ <div class="finance-subsection">
+  <div class="subsection-heading">
+   <div>
+    <h3>Финансови показатели</h3>
+    <p class="k">Ориентировъчни разходи според зададените тарифи T1 и T2.</p>
+   </div>
+  </div>
+  <div class="tariff-settings">
+   <div><label for="t1Price">Цена T1 (€/kWh)</label><input id="t1Price" type="number" min="0" step="0.0001" placeholder="Напр. 0.18"></div>
+   <div><label for="t2Price">Цена T2 (€/kWh)</label><input id="t2Price" type="number" min="0" step="0.0001" placeholder="Напр. 0.10"></div>
+   <div class="tariff-action"><button id="saveTariffs">Запази тарифите</button></div>
+  </div>
+  <p class="k" id="tariffMsg" aria-live="polite">Зареждане на синхронизираните тарифи...</p>
+  <div class="financial-metrics">
+   <div class="card metric-card"><div class="k">Натрупан разход за годината</div><div class="v" id="annualCost">— <span class="unit">€</span></div></div>
+   <div class="card metric-card"><div class="k">Последен отчетен период</div><div class="v" id="latestCost">— <span class="unit">€</span></div></div>
+   <div class="card metric-card"><div class="k">Прогнозен годишен разход</div><div class="v" id="forecastCost">— <span class="unit">€</span></div></div>
+  </div>
+  <p class="forecast-note finance-disclaimer">Сумите са ориентировъчни: изчисляват се само по въведените цени за T1 и T2 и не включват фиксирани такси, мрежови компоненти, данъци или други начисления. При промяна на тарифите историческите периоди се преизчисляват по новите цени.</p>
+ </div>
 </section>
-
-
-
-
-
 <section class="panel">
  <h2>История и месечен разход</h2>
  <div class="tablewrap">
@@ -331,22 +372,6 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 
 
 
-<section class="panel" id="financePanel">
- <h2>Финансов анализ</h2>
- <p class="k">Въведи актуалните тарифи. Те се синхронизират с личния ти профил и се използват за ориентировъчно изчисление на разходите за избраната година.</p>
- <div class="grid">
-  <div><label for="t1Price">Цена T1 (€/kWh)</label><input id="t1Price" type="number" min="0" step="0.0001" placeholder="Напр. 0.18"></div>
-  <div><label for="t2Price">Цена T2 (€/kWh)</label><input id="t2Price" type="number" min="0" step="0.0001" placeholder="Напр. 0.10"></div>
-  <div style="display:flex;align-items:end"><button id="saveTariffs">Запази тарифите</button></div>
- </div>
- <p class="k" id="tariffMsg" aria-live="polite">Зареждане на синхронизираните тарифи...</p>
- <div class="grid">
-  <div class="card"><div class="k">Ориентировъчен разход за годината</div><div class="v" id="annualCost">— <span class="unit">€</span></div></div>
-  <div class="card"><div class="k">Последен отчетен период</div><div class="v" id="latestCost">— <span class="unit">€</span></div></div>
-  <div class="card"><div class="k">Прогнозен годишен разход</div><div class="v" id="forecastCost">— <span class="unit">€</span></div></div>
- </div>
- <p class="forecast-note">Сумите са ориентировъчни: изчисляват се само по въведените цени за T1 и T2 и не включват фиксирани такси, мрежови компоненти, данъци или други начисления. При промяна на тарифите историческите периоди се преизчисляват по новите цени.</p>
-</section>
 
 
 
