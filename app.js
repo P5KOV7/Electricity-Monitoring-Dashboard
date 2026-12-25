@@ -593,7 +593,7 @@ $("restore").onchange=async e=>{
       const reportDate=value.report_date;
       if(reportDate&&(
         typeof reportDate!=="string"||
-        !/^\\d{4}-\\d{2}-\\d{2}$/.test(reportDate)||
+        !/^\d{4}-\d{2}-\d{2}$/.test(reportDate)||
         Number.isNaN(new Date(reportDate+"T00:00:00Z").getTime())||
         new Date(reportDate+"T00:00:00Z").toISOString().slice(0,10)!==reportDate
       ))throw new Error("Архивът съдържа невалидна отчетна дата.");
