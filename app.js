@@ -514,10 +514,19 @@ function setupYears(){
   }
   y.value=String(selectedYear);c1.value="2027";c2.value="2028";
   y.addEventListener("change",async()=>{
-    selectedYear=Number(y.value);loadLocalYear();populateDates();
-    if(currentUser){
-      try{await loadCloud();loadForm();loadCorrectionHistory();}
-      catch(e){setSyncStatus("Грешка при връзка");$("formmsg").textContent="Неуспешно зареждане: "+e.message;}
+    selectedYear=Number(y.value);
+    const targetYear=selectedYear,userId=currentUser?.id;
+    loadLocalYear();populateDates();
+    if(userId){
+      try{
+        await loadCloud();
+        if(currentUser?.id!==userId||selectedYear!==targetYear)return;
+        loadForm();loadCorrectionHistory();
+      }catch(e){
+        if(currentUser?.id!==userId||selectedYear!==targetYear)return;
+        setSyncStatus("Офлайн — показани са локалните данни");
+        $("formmsg").textContent="Неуспешно зареждане от облака: "+e.message+". Показан е последният наличен локален архив; промените не са синхронизирани.";
+      }
     }
   });
   applyTheme(document.documentElement.dataset.theme||"light",false);
