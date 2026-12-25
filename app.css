@@ -987,3 +987,79 @@ canvas{touch-action:pan-y}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* Accessible companion palette when the user switches to light mode */
+:root[data-theme="light"]{
+ --page-bg:#f2f6fa;--surface:#fff;--surface-soft:#f7fafc;--text:#172033;
+ --muted:#66768b;--muted-strong:#43546a;--border:#dce5ed;--border-soft:#e9eef3;
+ --field-bg:#fff;--field-border:#cbd7e2;--table-head:#f1f6fa;
+ --button-soft:#eaf4e7;--button-soft-text:#315a2b;--shadow:0 10px 28px #17203312;
+ --chart-grid:#e2eaf1;--chart-text:#66768b;--chart-text-strong:#334155;
+ --chart-t1:#d28a24;--chart-t2:#2785c5;
+}
+:root[data-theme="light"] body{
+ background:radial-gradient(ellipse at 12% 0%,#dcecf4 0,transparent 36%),#f2f6fa;
+ color:#172033;
+}
+:root[data-theme="light"] .app-nav{
+ background:#ffffffed;border-color:#dce5ed;box-shadow:0 8px 24px #17203312;
+}
+:root[data-theme="light"] .app-nav a{color:#53657a}
+:root[data-theme="light"] .app-nav a:hover{background:#edf3f7;color:#172033}
+:root[data-theme="light"] .app-nav a.active{background:#e8f5dd;color:#315b20;box-shadow:inset 0 0 0 1px #b6d79c}
+:root[data-theme="light"] .panel,
+:root[data-theme="light"] .card,
+:root[data-theme="light"] #reportSettingsPanel{
+ background:#fff;border-color:#dce5ed;color:#172033;
+}
+:root[data-theme="light"] .panel h2,
+:root[data-theme="light"] .panel h3{color:#172033}
+:root[data-theme="light"] #forecastPanel{
+ background:radial-gradient(ellipse at 100% 0%,#e6f4df 0,transparent 42%),linear-gradient(135deg,#fff,#f1f7f1);
+ border-color:#d5e5d1;
+}
+:root[data-theme="light"] #forecastPanel:before{color:#4d8a24}
+:root[data-theme="light"] .metric-card,
+:root[data-theme="light"] .financial-metrics .metric-card,
+:root[data-theme="light"] .stats-grid .card{
+ background:#f7fafc;border-color:#e0e8ef;
+}
+:root[data-theme="light"] .metric-card .v,
+:root[data-theme="light"] .stats-grid .v{color:#398126!important}
+:root[data-theme="light"] .metric-card .unit{color:#66768b!important}
+:root[data-theme="light"] .forecast-highlight{
+ background:linear-gradient(110deg,#edf7e9,#eef7f7);border-color:#d3e6cb;
+}
+:root[data-theme="light"] .forecast-highlight .k,
+:root[data-theme="light"] .forecast-highlight .forecast-note{color:#536c4d}
+:root[data-theme="light"] .forecast-value{color:#398126!important}
+:root[data-theme="light"] .finance-subsection{border-top-color:#e0e8ef}
+:root[data-theme="light"] #reportSettingsPanel>h2:first-child:before{background:#e8f5dd;color:#4d8a24}
+:root[data-theme="light"] #reportSettingsPanel>h2:nth-of-type(2){border-top-color:#e0e8ef}
+:root[data-theme="light"] #reportSettingsPanel .entry-grid>div{background:#f8fafc;border-color:#e0e8ef}
+:root[data-theme="light"] #usageNote{background:#f0f6ed;color:#536c4d}
+:root[data-theme="light"] input,
+:root[data-theme="light"] select{
+ background:#fff!important;color:#172033!important;border-color:#cbd7e2!important;color-scheme:light;
+}
+:root[data-theme="light"] select option{background:#fff;color:#172033}
+:root[data-theme="light"] .chart-block{background:#f8fafc;border-color:#e0e8ef}
+:root[data-theme="light"] .chart-block h3,
+:root[data-theme="light"] .stats-block h3{color:#334155}
+:root[data-theme="light"] #historyPanel .history-table th,
+:root[data-theme="light"] #correctionHistory table th{background:#f1f6fa;color:#43546a}
+:root[data-theme="light"] #historyPanel .history-table td,
+:root[data-theme="light"] #correctionHistory table td{border-bottom-color:#e9eef3}
+:root[data-theme="light"] #historyPanel .history-table tbody td:not(:first-child),
+:root[data-theme="light"] #monthlyCompare tbody td:not(:first-child){color:#398126!important}
+:root[data-theme="light"] .compare-result-card{background:#f8fafc;border-color:#dce5ed}
+:root[data-theme="light"] .compare-metric{background:#fff;border-color:#dce5ed}
+:root[data-theme="light"] .compare-metric strong{color:#398126!important}
+:root[data-theme="light"] .notice{background:#fff8e6;border-color:#f4dfaa;color:#76551a}
+:root[data-theme="light"] .syncstatus{background:#e8f6ef;color:#16734b}
+:root[data-theme="light"] .profile-name{background:#f7fafc;border-color:#dce5ed;color:#172033}
+:root[data-theme="light"] .loginbox{background:linear-gradient(145deg,#fff,#f1f7fb);border-color:#dce5ed}
+:root[data-theme="light"] .loginbox h1{color:#172033}
+:root[data-theme="light"] .loginmsg{color:#a52b2b}
+:root[data-theme="light"] .theme-toggle{background:#eaf1f8!important;color:#24415f!important;border-color:#d4e0ea!important}
