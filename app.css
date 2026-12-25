@@ -1292,3 +1292,12 @@ button.danger:focus-visible,
  color:#172313!important;
  border-color:#b9f45d!important;
 }
+
+
+/* Единен размер на надписите върху всички бутони на мобилни устройства */
+@media(max-width:760px){
+  button,
+  .restore-button{
+    font-size:14px!important;
+  }
+}
