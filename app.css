@@ -1208,7 +1208,15 @@ canvas{touch-action:pan-y}
 
 /* Primary action treatment: restore, destructive controls and logout */
 .restore-button,
-button.danger{
+button.danger,
+#exportAnnualPdf,
+#exportAllExcel,
+#export,
+#backup,
+#enableNotifications,
+#compareMonthsBtn,
+#compareBtn,
+#clearform{
  display:inline-flex;
  align-items:center;
  justify-content:center;
@@ -1226,15 +1234,39 @@ button.danger{
  transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease;
 }
 .restore-button:hover,
-button.danger:hover{
+button.danger:hover,
+#exportAnnualPdf:hover,
+#exportAllExcel:hover,
+#export:hover,
+#backup:hover,
+#enableNotifications:hover,
+#compareMonthsBtn:hover,
+#compareBtn:hover,
+#clearform:hover{
  background:#b7f35c!important;
  border-color:#d0ff8d!important;
  box-shadow:0 0 0 3px #a3e63525,0 8px 20px #0004!important;
 }
 .restore-button:active,
-button.danger:active{transform:translateY(1px)}
+button.danger:active,
+#exportAnnualPdf:active,
+#exportAllExcel:active,
+#export:active,
+#backup:active,
+#enableNotifications:active,
+#compareMonthsBtn:active,
+#compareBtn:active,
+#clearform:active{transform:translateY(1px)}
 .restore-button:focus-within,
-button.danger:focus-visible{outline:3px solid #c8f58a;outline-offset:3px}
+button.danger:focus-visible,
+#exportAnnualPdf:focus-visible,
+#exportAllExcel:focus-visible,
+#export:focus-visible,
+#backup:focus-visible,
+#enableNotifications:focus-visible,
+#compareMonthsBtn:focus-visible,
+#compareBtn:focus-visible,
+#clearform:focus-visible{outline:3px solid #c8f58a;outline-offset:3px}
 .restore-button input[type="file"]{
  position:absolute;
  width:1px;
@@ -1247,7 +1279,15 @@ button.danger:focus-visible{outline:3px solid #c8f58a;outline-offset:3px}
  border:0;
 }
 :root[data-theme="light"] .restore-button,
-:root[data-theme="light"] button.danger{
+:root[data-theme="light"] button.danger,
+:root[data-theme="light"] #exportAnnualPdf,
+:root[data-theme="light"] #exportAllExcel,
+:root[data-theme="light"] #export,
+:root[data-theme="light"] #backup,
+:root[data-theme="light"] #enableNotifications,
+:root[data-theme="light"] #compareMonthsBtn,
+:root[data-theme="light"] #compareBtn,
+:root[data-theme="light"] #clearform{
  background:#a3e635!important;
  color:#172313!important;
  border-color:#b9f45d!important;
