@@ -14,6 +14,7 @@ let busy=false;
 let key="";
 let cloudRows=[];
 let tariffs={t1:null,t2:null};
+let resizeFrame=0;
 const $=id=>document.getElementById(id);
 function decorateMobileTable(table){
   if(!table)return;
@@ -466,7 +467,7 @@ function setupYears(){
   applyTheme(document.documentElement.dataset.theme||"light",false);
   $("themeToggle").addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
   $("chartType").addEventListener("change",drawChart);
-  window.addEventListener("resize",()=>{drawChart();renderAdvancedStats();});
+  window.addEventListener("resize",()=>{if(resizeFrame)cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;drawChart();renderAdvancedStats();});});
   $("saveTariffs").addEventListener("click",saveTariffs);
   $("compareBtn").addEventListener("click",compareSelectedYears);
   $("compareMonthsBtn").addEventListener("click",compareMonthsByYear);
@@ -620,9 +621,13 @@ function checkReadingReminder(){
   $("reminderStatus").textContent="Напомняне: въведи показанията за "+due.date+" ("+due.label+").";
   if("Notification" in window&&Notification.permission==="granted"){
     const stamp=userStorageKey("reminder-"+selectedYear+"-"+due.index+"-"+new Date().toDateString());
-    if(!localStorage.getItem(stamp)){
-      new Notification("ЕлектроПанел",{body:"Време е да въведеш показанията за "+due.date+"."});
-      localStorage.setItem(stamp,"1");
+    try{
+      if(!localStorage.getItem(stamp)){
+        new Notification("ЕлектроПанел",{body:"Време е да въведеш показанията за "+due.date+"."});
+        localStorage.setItem(stamp,"1");
+      }
+    }catch(error){
+      $("notificationStatus").textContent="Известието не може да бъде запазено в браузъра.";
     }
   }
 }
