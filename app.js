@@ -487,7 +487,7 @@ async function saveReportDay(){
     if(error)throw error;
     if(requestId!==reportDaySaveRequest||currentUser?.id!==userId)return;
     currentUser=result.user||currentUser;reportDay=day;$("reportDaySelect").value=String(day);
-    populateDates();render();
+    populateDates();render();checkReadingReminder();
     $("reportDayStatus").textContent="Отчетният ден ("+day+") е запазен. Съществуващите отчети запазват първоначалните си дати.";
   }catch(error){
     if(requestId===reportDaySaveRequest&&currentUser?.id===userId)$("reportDayStatus").textContent="Грешка при запазване: "+error.message;
