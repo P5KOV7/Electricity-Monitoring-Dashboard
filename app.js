@@ -875,7 +875,7 @@ $("exportAnnualPdf").addEventListener("click",exportAnnualPdf);$("exportAllExcel
 async function init(){
   let authEventVersion=0;
   sb.auth.onAuthStateChange((event,session)=>{
-    authEventVersion++;
+    if(event==="SIGNED_IN"||event==="SIGNED_OUT"||event==="PASSWORD_RECOVERY")authEventVersion++;
     if(event==="SIGNED_OUT"){appStartRequest++;cloudLoadRequest++;correctionHistoryRequest++;tariffLoadRequest++;yearCompareRequest++;monthlyCompareRequest++;const oldChannel=channel;channel=null;if(oldChannel)sb.removeChannel(oldChannel).catch(error=>console.warn("Realtime sign-out cleanup:",error));currentUser=null;$("profileName").textContent="";$("profileName").style.display="none";showmonitoring(false);}
     if(event==="PASSWORD_RECOVERY"){
       currentUser=session?.user||null;
