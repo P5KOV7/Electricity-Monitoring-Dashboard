@@ -174,7 +174,7 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
   <button id="loginbtn" onclick="login()">Вход</button>
   <button class="secondary" id="signupbtn" onclick="signup()">Създай безплатен профил</button>
   <button class="secondary" id="resetpassbtn" onclick="resetPassword()">Забравена парола?</button>
-  <button class="secondary" id="updatepassbtn" onclick="updatePassword()">Запази нова парола</button>
+  <button class="secondary" id="updatepassbtn" style="display:none" onclick="updatePassword()">Запази нова парола</button>
   <p id="loginmsg" class="loginmsg" aria-live="polite"></p>
 </section>
 
@@ -520,6 +520,7 @@ async function updatePassword(){
     if(error)throw error;
     $("loginmsg").textContent="Паролата е сменена успешно.";
     $("password").value="";
+    $("updatepassbtn").style.display="none";
   }catch(error){$("loginmsg").textContent="Грешка при смяна на паролата: "+error.message;}
   finally{$("updatepassbtn").disabled=false;}
 }
@@ -1018,6 +1019,7 @@ async function init(){
     if(event==="PASSWORD_RECOVERY"){
       currentUser=session?.user||null;
       showmonitoring(false);
+      $("updatepassbtn").style.display="inline-block";
       $("loginmsg").textContent="Въведи новата си парола и натисни „Запази нова парола“.";
     }
   });
