@@ -81,6 +81,56 @@ function applyTheme(theme,save=true){
   if(save){try{localStorage.setItem("electricityMonitoringTheme",chosen);}catch(e){}}
   if($("chart")){drawChart();renderAdvancedStats();}
 }
+let navScrollFrame=0;
+function setupSectionNavigation(){
+  const links=Array.from(document.querySelectorAll(".app-nav a"));
+  const sections=[
+    {id:"forecastPanel",group:"forecastPanel"},
+    {id:"reportSettingsPanel",group:"reportSettingsPanel"},
+    {id:"historyPanel",group:"reportSettingsPanel"},
+    {id:"analyticsPanel",group:"analyticsPanel"},
+    {id:"comparePanel",group:"analyticsPanel"},
+    {id:"controlPanel",group:"reportsPanel"},
+    {id:"correctionPanel",group:"reportsPanel"},
+    {id:"reportsPanel",group:"reportsPanel"}
+  ].map(item=>({...item,element:$(item.id)})).filter(item=>item.element);
+  const activate=id=>{
+    links.forEach(link=>{
+      const active=link.getAttribute("href")==="#"+id;
+      link.classList.toggle("active",active);
+      if(active)link.setAttribute("aria-current","location");
+      else link.removeAttribute("aria-current");
+    });
+  };
+  const update=()=>{
+    navScrollFrame=0;
+    if(!sections.length)return;
+    const marker=Math.min(window.innerHeight*.34,220);
+    let current=sections.find(item=>{
+      const rect=item.element.getBoundingClientRect();
+      return rect.top<=marker&&rect.bottom>marker;
+    });
+    if(!current){
+      current=sections.reduce((best,item)=>{
+        const distance=Math.abs(item.element.getBoundingClientRect().top-marker);
+        return distance<best.distance?{item,distance}:best;
+      },{item:sections[0],distance:Infinity}).item;
+    }
+    activate(current.group);
+  };
+  if(!window.electroPanelNavBound){
+    const schedule=()=>{if(!navScrollFrame)navScrollFrame=requestAnimationFrame(update);};
+    window.addEventListener("scroll",schedule,{passive:true});
+    window.addEventListener("resize",schedule,{passive:true});
+    window.electroPanelNavBound=true;
+  }
+  links.forEach(link=>link.addEventListener("click",()=>{
+    const target=link.getAttribute("href")?.slice(1);
+    const section=sections.find(item=>item.id===target);
+    if(section)activate(section.group);
+  }));
+  update();
+}
 function showmonitoring(visible){
   $("loginbox").style.display=visible?"none":"block";
   $("monitoring").style.display=visible?"block":"none";
@@ -584,7 +634,7 @@ function setupYears(){
     }
   });
   applyTheme(document.documentElement.dataset.theme||"dark",false);
-  document.querySelectorAll(".app-nav a").forEach(link=>link.addEventListener("click",()=>{document.querySelectorAll(".app-nav a").forEach(item=>item.classList.remove("active"));link.classList.add("active");}));
+  setupSectionNavigation();
   $("themeToggle").addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
   $("chartType").addEventListener("change",drawChart);
   window.addEventListener("resize",()=>{if(resizeFrame)cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;drawChart();renderAdvancedStats();});});
