@@ -172,6 +172,9 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
   <input id="password" type="password" autocomplete="current-password" placeholder="Парола">
 
   <button id="loginbtn" onclick="login()">Вход</button>
+  <button class="secondary" id="signupbtn" onclick="signup()">Създай безплатен профил</button>
+  <button class="secondary" id="resetpassbtn" onclick="resetPassword()">Забравена парола?</button>
+  <button class="secondary" id="updatepassbtn" onclick="updatePassword()">Запази нова парола</button>
   <p id="loginmsg" class="loginmsg" aria-live="polite"></p>
 </section>
 
@@ -402,13 +405,13 @@ function rowId(year,index){return year===2027?index:year*100+index;}
 function yearBounds(year){return year===2027?[0,12]:[year*100,year*100+12];}
 function belongsToYear(id,year){const b=yearBounds(year);return id>=b[0]&&id<=b[1];}
 function rowIndex(id,year){return year===2027?id:id-year*100;}
-function localKey(year){return "electricityMonitoring_"+year+"_v1";}
+function localKey(year){return "electricityMonitoring_"+currentUser.id+"_"+year+"_v2";}
+function userStorageKey(name){return "electricity_"+currentUser.id+"_"+name;}
 function loadLocalYear(){
   key=localKey(selectedYear);
   try{
     const saved=localStorage.getItem(key);
     if(saved!==null)data=JSON.parse(saved)||{};
-    else if(selectedYear===2027)data=JSON.parse(localStorage.getItem("electricitymonitoring2027_v1")||localStorage.getItem("electricityDiary2027_v1")||"{}")||{};
     else data={};
   }catch(e){data={};}
 }
@@ -451,24 +454,23 @@ function consumption(i,k){
 }
 function persistLocal(){
   localStorage.setItem(key,JSON.stringify(data));
-  if(selectedYear===2027)localStorage.setItem("electricitymonitoring2027_v1",JSON.stringify(data));
   render();
 }
 async function loadCloud(){
   setSyncStatus("Зареждане...");
   const bounds=yearBounds(selectedYear);
-  const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2").order("id");
+  const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2").eq("user_id",currentUser.id).order("id");
   if(error)throw error;
   cloudRows=rows||[];
   const existing=new Set(cloudRows.map(r=>Number(r.id)));
   const localRows=Object.entries(data).filter(([i,v])=>Number.isInteger(Number(i))&&Number(i)>=0&&Number(i)<13&&v&&v.t1!==undefined&&v.t2!==undefined)
-    .map(([i,v])=>({id:rowId(selectedYear,Number(i)),t1:Number(v.t1),t2:Number(v.t2)}))
+    .map(([i,v])=>({user_id:currentUser.id,id:rowId(selectedYear,Number(i)),t1:Number(v.t1),t2:Number(v.t2)}))
     .filter(r=>!existing.has(r.id));
   if(localRows.length){
-    const {error:insertError}=await sb.from("electricity_readings").upsert(localRows,{onConflict:"id"});
+    const {error:insertError}=await sb.from("electricity_readings").upsert(localRows,{onConflict:"user_id,id"});
     if(insertError)throw insertError;
   }
-  const {data:fresh,error:freshError}=await sb.from("electricity_readings").select("id,t1,t2").gte("id",bounds[0]).lte("id",bounds[1]).order("id");
+  const {data:fresh,error:freshError}=await sb.from("electricity_readings").select("id,t1,t2").eq("user_id",currentUser.id).gte("id",bounds[0]).lte("id",bounds[1]).order("id");
   if(freshError)throw freshError;
   data={};
   (fresh||[]).forEach(r=>{data[rowIndex(Number(r.id),selectedYear)]={t1:Number(r.t1),t2:Number(r.t2)};});
@@ -484,6 +486,42 @@ async function login(){
   $("loginbtn").disabled=false;
   if(error){$("loginmsg").textContent="Грешка при вход: "+error.message;return;}
   currentUser=result.user;$("loginmsg").textContent="";await startApp();
+}
+async function signup(){
+  const email=$("email").value.trim(),password=$("password").value;
+  if(!email||!password){$("loginmsg").textContent="Въведи имейл и парола за регистрация.";return;}
+  if(password.length<8){$("loginmsg").textContent="Паролата трябва да е поне 8 символа.";return;}
+  $("signupbtn").disabled=true;$("loginmsg").textContent="Създаване на профил...";
+  try{
+    const {data:result,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
+    if(error)throw error;
+    if(result.session&&result.user){currentUser=result.user;$("loginmsg").textContent="Профилът е създаден. Зареждане...";await startApp();}
+    else $("loginmsg").textContent="Изпратихме имейл за потвърждение. Потвърди адреса си и след това влез.";
+  }catch(error){$("loginmsg").textContent="Грешка при регистрация: "+error.message;}
+  finally{$("signupbtn").disabled=false;}
+}
+async function resetPassword(){
+  const email=$("email").value.trim();
+  if(!email){$("loginmsg").textContent="Първо въведи имейла си.";return;}
+  $("resetpassbtn").disabled=true;$("loginmsg").textContent="Изпращане на линк...";
+  try{
+    const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+    if(error)throw error;
+    $("loginmsg").textContent="Ако има профил с този адрес, ще получиш имейл с инструкции за смяна на паролата.";
+  }catch(error){$("loginmsg").textContent="Грешка: "+error.message;}
+  finally{$("resetpassbtn").disabled=false;}
+}
+async function updatePassword(){
+  const password=$("password").value;
+  if(password.length<8){$("loginmsg").textContent="Новата парола трябва да е поне 8 символа.";return;}
+  $("updatepassbtn").disabled=true;$("loginmsg").textContent="Запазване на новата парола...";
+  try{
+    const {error}=await sb.auth.updateUser({password});
+    if(error)throw error;
+    $("loginmsg").textContent="Паролата е сменена успешно.";
+    $("password").value="";
+  }catch(error){$("loginmsg").textContent="Грешка при смяна на паролата: "+error.message;}
+  finally{$("updatepassbtn").disabled=false;}
 }
 async function logout(){
   if(channel){await sb.removeChannel(channel);channel=null;}
@@ -501,8 +539,8 @@ async function startApp(){
 }
 function subscribeRealtime(){
   if(channel)sb.removeChannel(channel);
-  channel=sb.channel("electricity-monitoring-sync")
-    .on("postgres_changes",{event:"*",schema:"public",table:"electricity_readings"},payload=>{
+  channel=sb.channel("electricity-monitoring-sync-"+currentUser.id)
+    .on("postgres_changes",{event:"*",schema:"public",table:"electricity_readings",filter:"user_id=eq."+currentUser.id},payload=>{
       const eventRow=payload.eventType==="DELETE"?payload.old:payload.new;
       const rawId=Number(eventRow&&eventRow.id);
       if(!belongsToYear(rawId,selectedYear))return;
@@ -510,7 +548,7 @@ function subscribeRealtime(){
       else if(payload.new)data[rowIndex(rawId,selectedYear)]={t1:Number(payload.new.t1),t2:Number(payload.new.t2)};
       localStorage.setItem(key,JSON.stringify(data));render();setSyncStatus("Синхронизирано");
     })
-    .on("postgres_changes",{event:"*",schema:"public",table:"electricity_tariffs"},payload=>{
+    .on("postgres_changes",{event:"*",schema:"public",table:"electricity_tariffs",filter:"user_id=eq."+currentUser.id},payload=>{
       const row=payload.new;
       if(!row||row.user_id!==currentUser?.id)return;
       tariffs={t1:Number(row.t1_price),t2:Number(row.t2_price)};
@@ -555,7 +593,7 @@ $("save").onclick=async()=>{
     if(auditError){$("formmsg").textContent="Корекцията не е записана в историята. Провери таблицата electricity_reading_changes в Supabase. "+auditError.message;return;}
   }
   busy=true;$("save").disabled=true;$("formmsg").textContent="Записване...";
-  const {error}=await sb.from("electricity_readings").upsert({id:rowId(selectedYear,i),t1:a,t2:b},{onConflict:"id"});
+  const {error}=await sb.from("electricity_readings").upsert({user_id:currentUser.id,id:rowId(selectedYear,i),t1:a,t2:b},{onConflict:"user_id,id"});
   busy=false;$("save").disabled=false;
   if(error){$("formmsg").textContent="Грешка при запис: "+error.message;return;}
   data[i]={t1:a,t2:b};persistLocal();loadCorrectionHistory();$("formmsg").textContent="Показанията са запазени.";setSyncStatus("Синхронизирано");
@@ -789,7 +827,7 @@ async function compareSelectedYears(){
   const first=Number($("compareYear1").value),second=Number($("compareYear2").value);
   if(!Number.isInteger(first)||!Number.isInteger(second)||first<2027||second<2027||first===second){$("compareResult").textContent="Избери две различни години.";return;}
   $("compareResult").textContent="Изчисляване...";
-  const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2");
+  const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2").eq("user_id",currentUser.id);
   if(error){$("compareResult").textContent="Грешка при сравнение: "+error.message;return;}
   function yearTotal(year){
     const map={};
@@ -813,7 +851,7 @@ async function compareMonthsByYear(){
     const years=[first,second];
     const bounds=years.map(year=>yearBounds(year));
     const min=Math.min(...bounds.map(b=>b[0])),max=Math.max(...bounds.map(b=>b[1]));
-    const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2").gte("id",min).lte("id",max).order("id");
+    const {data:rows,error}=await sb.from("electricity_readings").select("id,t1,t2").eq("user_id",currentUser.id).gte("id",min).lte("id",max).order("id");
     if(error)throw error;
     const maps=years.map(year=>{
       const map={};
@@ -867,10 +905,10 @@ $("restore").onchange=async e=>{
     if(!confirm("Възстановяването ще замени показанията само за "+selectedYear+" г. Да продължа ли?"))return;
     $("formmsg").textContent="Възстановяване...";
     const b=yearBounds(selectedYear);
-    const {error:deleteError}=await sb.from("electricity_readings").delete().gte("id",b[0]).lte("id",b[1]);
+    const {error:deleteError}=await sb.from("electricity_readings").delete().eq("user_id",currentUser.id).gte("id",b[0]).lte("id",b[1]);
     if(deleteError)throw deleteError;
-    const records=Object.entries(restored).map(([id,v])=>({id:rowId(selectedYear,Number(id)),t1:v.t1,t2:v.t2}));
-    if(records.length){const {error}=await sb.from("electricity_readings").upsert(records,{onConflict:"id"});if(error)throw error;}
+    const records=Object.entries(restored).map(([id,v])=>({user_id:currentUser.id,id:rowId(selectedYear,Number(id)),t1:v.t1,t2:v.t2}));
+    if(records.length){const {error}=await sb.from("electricity_readings").upsert(records,{onConflict:"user_id,id"});if(error)throw error;}
     data=restored;persistLocal();loadForm();$("formmsg").textContent="Резервното копие за "+selectedYear+" г. е възстановено.";
   }catch(err){alert("Грешка: "+err.message);}
   finally{e.target.value="";}
@@ -879,7 +917,7 @@ $("reset").onclick=async()=>{
   if(!confirm("Сигурен ли си, че искаш да изтриеш показанията само за "+selectedYear+" г.?"))return;
   $("reset").disabled=true;
   const b=yearBounds(selectedYear);
-  const {error}=await sb.from("electricity_readings").delete().gte("id",b[0]).lte("id",b[1]);
+  const {error}=await sb.from("electricity_readings").delete().eq("user_id",currentUser.id).gte("id",b[0]).lte("id",b[1]);
   $("reset").disabled=false;
   if(error){alert("Грешка при изтриване: "+error.message);return;}
   data={};persistLocal();loadForm();$("formmsg").textContent="Показанията за "+selectedYear+" г. са изтрити.";
@@ -919,7 +957,7 @@ function checkReadingReminder(){
   if(!due){$("reminderStatus").textContent="Няма просрочен отчет за текущия месец в избраната година.";return;}
   $("reminderStatus").textContent="Напомняне: въведи показанията за "+due.date+" ("+due.label+").";
   if("Notification" in window&&Notification.permission==="granted"){
-    const stamp="electricity-reminder-"+selectedYear+"-"+due.index+"-"+new Date().toDateString();
+    const stamp=userStorageKey("reminder-"+selectedYear+"-"+due.index+"-"+new Date().toDateString());
     if(!localStorage.getItem(stamp)){
       new Notification("ЕлектроПанел",{body:"Време е да въведеш показанията за "+due.date+"."});
       localStorage.setItem(stamp,"1");
@@ -936,7 +974,7 @@ async function loadCorrectionHistory(){
   const target=$("correctionHistory");
   target.innerHTML="<p class='k'>Зареждане на историята...</p>";
   try{
-    const {data:items,error}=await sb.from("electricity_reading_changes").select("period_index,old_t1,old_t2,new_t1,new_t2,changed_at").eq("reading_year",selectedYear).order("changed_at",{ascending:false}).limit(30);
+    const {data:items,error}=await sb.from("electricity_reading_changes").select("period_index,old_t1,old_t2,new_t1,new_t2,changed_at").eq("user_id",currentUser.id).eq("reading_year",selectedYear).order("changed_at",{ascending:false}).limit(30);
     if(error)throw error;
     if(!items||!items.length){target.innerHTML="<p class='k'>Няма записани корекции за "+selectedYear+" г.</p>";return;}
     let html="<table style='min-width:680px'><thead><tr><th>Дата на промяната</th><th>Отчетен период</th><th>Преди (T1 / T2)</th><th>След (T1 / T2)</th></tr></thead><tbody>";
@@ -958,12 +996,12 @@ function annualReportHtml(year,map){
 async function exportAnnualPdf(){
  const status=$("reportStatus"),button=$("exportAnnualPdf");button.disabled=true;status.textContent="Подготвяне на годишния отчет...";
  const w=window.open("","_blank");
- try{if(!w)throw new Error("Браузърът блокира прозореца. Разреши изскачащите прозорци.");const b=yearBounds(selectedYear);const {data:rs,error}=await sb.from("electricity_readings").select("id,t1,t2").gte("id",b[0]).lte("id",b[1]).order("id");if(error)throw error;const map={};(rs||[]).forEach(r=>map[rowIndex(Number(r.id),selectedYear)]={t1:Number(r.t1),t2:Number(r.t2)});w.document.open();w.document.write(annualReportHtml(selectedYear,map));w.document.close();status.textContent="Отчетът е отворен за печат. Избери „Запази като PDF“.";
+ try{if(!w)throw new Error("Браузърът блокира прозореца. Разреши изскачащите прозорци.");const b=yearBounds(selectedYear);const {data:rs,error}=await sb.from("electricity_readings").select("id,t1,t2").eq("user_id",currentUser.id).gte("id",b[0]).lte("id",b[1]).order("id");if(error)throw error;const map={};(rs||[]).forEach(r=>map[rowIndex(Number(r.id),selectedYear)]={t1:Number(r.t1),t2:Number(r.t2)});w.document.open();w.document.write(annualReportHtml(selectedYear,map));w.document.close();status.textContent="Отчетът е отворен за печат. Избери „Запази като PDF“.";
  }catch(e){if(w)w.close();status.textContent="Грешка: "+e.message;}finally{button.disabled=false;}
 }
 async function exportAllYearsExcel(){
  const status=$("reportStatus"),button=$("exportAllExcel");if(!window.XLSX){status.textContent="Excel библиотеката не е заредена. Провери интернет връзката.";return;}button.disabled=true;status.textContent="Зареждане на всички години...";
- try{const {data:rs,error}=await sb.from("electricity_readings").select("id,t1,t2").order("id");if(error)throw error;const wb=XLSX.utils.book_new(),detail=[["Година","Отчетна дата","Период","T1 показание kWh","T2 показание kWh","Разход T1 kWh","Разход T2 kWh","Общо kWh"]],annual=[["Година","T1 общо kWh","T2 общо kWh","Общо kWh","Валидни периоди"]];
+ try{const {data:rs,error}=await sb.from("electricity_readings").select("id,t1,t2").eq("user_id",currentUser.id).order("id");if(error)throw error;const wb=XLSX.utils.book_new(),detail=[["Година","Отчетна дата","Период","T1 показание kWh","T2 показание kWh","Разход T1 kWh","Разход T2 kWh","Общо kWh"]],annual=[["Година","T1 общо kWh","T2 общо kWh","Общо kWh","Валидни периоди"]];
  for(let y=2027;y<=2100;y++){const m={};(rs||[]).forEach(r=>{const id=Number(r.id);if(belongsToYear(id,y))m[rowIndex(id,y)]={t1:Number(r.t1),t2:Number(r.t2)};});let aSum=0,bSum=0,n=0;for(let i=0;i<13;i++){const x=m[i]||{},p=m[i-1],a=i&&p&&x.t1!==undefined?x.t1-p.t1:null,b=i&&p&&x.t2!==undefined?x.t2-p.t2:null,ok=a!==null&&b!==null&&a>=0&&b>=0;detail.push([y,makeDates(y)[i],labels[i],x.t1??"",x.t2??"",ok?a:"",ok?b:"",ok?a+b:""]);if(ok){aSum+=a;bSum+=b;n++;}}if(Object.keys(m).length)annual.push([y,aSum,bSum,aSum+bSum,n]);}
  const d=XLSX.utils.aoa_to_sheet(detail),a=XLSX.utils.aoa_to_sheet(annual);d["!cols"]=[{wch:10},{wch:16},{wch:22},{wch:18},{wch:18},{wch:18},{wch:18},{wch:18}];a["!cols"]=[{wch:12},{wch:18},{wch:18},{wch:18},{wch:18}];XLSX.utils.book_append_sheet(wb,a,"Годишно обобщение");XLSX.utils.book_append_sheet(wb,d,"Всички показания");XLSX.writeFile(wb,"elektro_monitoring_all_years.xlsx");status.textContent="Excel архивът е създаден.";
  }catch(e){status.textContent="Грешка: "+e.message;}finally{button.disabled=false;}
@@ -977,6 +1015,11 @@ async function init(){
   else showmonitoring(false);
   sb.auth.onAuthStateChange((event,session)=>{
     if(event==="SIGNED_OUT"){currentUser=null;showmonitoring(false);}
+    if(event==="PASSWORD_RECOVERY"){
+      currentUser=session?.user||null;
+      showmonitoring(false);
+      $("loginmsg").textContent="Въведи новата си парола и натисни „Запази нова парола“.";
+    }
   });
 }
 init();
