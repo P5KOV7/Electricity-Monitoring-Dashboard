@@ -331,7 +331,7 @@ button:not(:disabled):focus-visible,
 button.danger:not(:disabled):focus-visible{
   outline-color:#fca5a5;
 }
-:root[data-theme="dark"] .restore-button{color:#fff!important;}
+:root[data-theme="dark"] .restore-button{color:#172313!important;}
 
 /* Зелен акцент за големите стойности в обобщенията */
 .consumption-finance-panel .v,
