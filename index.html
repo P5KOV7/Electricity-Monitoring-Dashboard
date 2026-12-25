@@ -9,7 +9,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
-<link rel="stylesheet" href="./app.css?v=74">
+<link rel="stylesheet" href="./app.css?v=75">
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#0b1422">
 <link rel="apple-touch-icon" href="./icon.png">
@@ -268,7 +268,7 @@
   function loadApp(){
     if(!window.supabase||typeof window.supabase.createClient!=="function"){showLoadError();return;}
     const app=document.createElement("script");
-    app.src="./app.js?v=74";
+    app.src="./app.js?v=75";
     app.onerror=showLoadError;
     document.body.appendChild(app);
   }
