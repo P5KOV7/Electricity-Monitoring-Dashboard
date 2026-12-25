@@ -266,13 +266,13 @@
   }
   function loadFallback(){
     const fallback=document.createElement("script");
-    fallback.src="https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.js";
+    fallback.src="https://unpkg.com/@supabase/supabase-js@2.121.0";
     fallback.onload=loadApp;
     fallback.onerror=showLoadError;
     document.head.appendChild(fallback);
   }
   const primary=document.createElement("script");
-  primary.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js";
+  primary.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0";
   primary.onload=loadApp;
   primary.onerror=loadFallback;
   document.head.appendChild(primary);
