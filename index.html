@@ -7,7 +7,6 @@
 <title>ЕлектроПанел</title>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("electricityMonitoringTheme")==="dark"?"dark":"light";}catch(e){}</script>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
 <link rel="stylesheet" href="./app.css">
@@ -20,7 +19,7 @@
 <div class="wrap">
 
 <!-- Екран за вход -->
-<section id="loginbox" class="card loginbox" style="display:none">
+<section id="loginbox" class="card loginbox">
   <h1>ЕлектроПанел</h1>
   <p class="sub">Влез в личния си профил</p>
 
@@ -250,7 +249,35 @@
 </main>
 </div>
 
-<script src="./app.js?v=66"></script>
+<script>
+(function(){
+  const loginBox=document.getElementById("loginbox");
+  const loginMessage=document.getElementById("loginmsg");
+  function showLoadError(){
+    if(loginBox)loginBox.style.display="block";
+    if(loginMessage)loginMessage.textContent="Не може да се зареди библиотеката за сигурна връзка. Провери интернет връзката и презареди страницата.";
+  }
+  function loadApp(){
+    if(!window.supabase||typeof window.supabase.createClient!=="function"){showLoadError();return;}
+    const app=document.createElement("script");
+    app.src="./app.js?v=67";
+    app.onerror=showLoadError;
+    document.body.appendChild(app);
+  }
+  function loadFallback(){
+    const fallback=document.createElement("script");
+    fallback.src="https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.js";
+    fallback.onload=loadApp;
+    fallback.onerror=showLoadError;
+    document.head.appendChild(fallback);
+  }
+  const primary=document.createElement("script");
+  primary.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js";
+  primary.onload=loadApp;
+  primary.onerror=loadFallback;
+  document.head.appendChild(primary);
+})();
+</script>
 
 </body>
 </html>
