@@ -1301,3 +1301,24 @@ button.danger:focus-visible,
     font-size:14px!important;
   }
 }
+
+
+/* Червен предупредителен стил за изход и пълно изтриване; размерите и интеракциите се запазват */
+button.danger,
+#reset{
+  background:#dc2626!important;
+  color:#fff!important;
+  border-color:#f87171!important;
+  box-shadow:0 5px 16px #dc262624!important;
+}
+button.danger:hover,
+#reset:hover{
+  background:#ef4444!important;
+  border-color:#fca5a5!important;
+  box-shadow:0 0 0 3px #ef444433,0 8px 20px #0004!important;
+}
+button.danger:focus-visible,
+#reset:focus-visible{
+  outline:3px solid #fca5a5!important;
+  outline-offset:3px;
+}
