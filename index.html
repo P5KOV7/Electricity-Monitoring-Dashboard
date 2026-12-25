@@ -1402,8 +1402,8 @@ async function loadCorrectionHistory(){
     if(!items||!items.length){target.innerHTML="<p class='k'>Няма записани корекции за "+selectedYear+" г.</p>";return;}
     let html="<table style='min-width:680px'><thead><tr><th>Дата на промяната</th><th>Отчетен период</th><th>Преди (T1 / T2)</th><th>След (T1 / T2)</th></tr></thead><tbody>";
     items.forEach(item=>{
-      const when=new Date(item.changed_at).toLocaleString("bg-BG");
-      const reportDate=data[item.period_index]?.report_date?displayDate(data[item.period_index].report_date):dates[item.period_index];html+="<tr><td>"+when+"</td><td>"+reportDate+"</td><td>"+fmt(Number(item.old_t1))+" / "+fmt(Number(item.old_t2))+"</td><td>"+fmt(Number(item.new_t1))+" / "+fmt(Number(item.new_t2))+"</td></tr>";
+      const when=escapeHtml(new Date(item.changed_at).toLocaleString("bg-BG"));
+      const reportDate=escapeHtml(data[item.period_index]?.report_date?displayDate(data[item.period_index].report_date):dates[item.period_index]);html+="<tr><td>"+when+"</td><td>"+reportDate+"</td><td>"+fmt(Number(item.old_t1))+" / "+fmt(Number(item.old_t2))+"</td><td>"+fmt(Number(item.new_t1))+" / "+fmt(Number(item.new_t2))+"</td></tr>";
     });
     target.innerHTML=html+"</tbody></table>";
     decorateMobileTable(target.querySelector("table"));
