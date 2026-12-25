@@ -507,24 +507,6 @@ button.danger:not(:disabled):focus-visible{
 :root[data-theme="dark"] #monthlyCompare tbody td:not(:first-child),
 :root[data-theme="dark"] #historyPanel .history-table tbody td:not(:first-child){color:#16803c}
 
-/* Изрични цветове за числовите стойности в светла тема */
-:root:not([data-theme="dark"]) .consumption-finance-panel .v,
-:root:not([data-theme="dark"]) .consumption-finance-panel .forecast-value,
-:root:not([data-theme="dark"]) .analytics-panel #statisticsPanel .v,
-:root:not([data-theme="dark"]) .card .v,
-:root:not([data-theme="dark"]) .compare-metric strong{
-  color:#087f35!important;
-}
-:root:not([data-theme="dark"]) .card .v .unit,
-:root:not([data-theme="dark"]) .compare-metric strong small{
-  color:var(--muted)!important;
-}
-:root:not([data-theme="dark"]) #monthlyCompare tbody td:not(:first-child),
-:root:not([data-theme="dark"]) #historyPanel .history-table tbody td:not(:first-child){
-  color:#087f35!important;
-  font-weight:650;
-}
-
 /* Единен изглед на действията и резултатите от сравненията */
 .compare-action{min-width:0}
 #compareBtn,#compareMonthsBtn{width:100%;min-height:38px}
@@ -859,6 +841,7 @@ function loadForm(){
 }
 function num(v){return v===undefined||v===null||v===""?null:Number(v);}
 function fmt(v){return v===null||!Number.isFinite(v)?"—":v.toLocaleString("bg-BG",{maximumFractionDigits:1});}
+function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
 function consumption(i,k){
   if(i===0||!data[i]||!data[i-1])return null;
   const a=num(data[i][k]),b=num(data[i-1][k]);
@@ -1017,9 +1000,13 @@ $("save").onclick=async()=>{
   }
   busy=true;$("save").disabled=true;$("formmsg").textContent="Записване...";
   const reportDate=previous?.report_date||dateToISO(dates[i]);
-   const {error}=await sb.from("electricity_readings").upsert({user_id:currentUser.id,id:rowId(selectedYear,i),t1:a,t2:b,report_date:reportDate},{onConflict:"user_id,id"});
-  busy=false;$("save").disabled=false;
-  if(error){$("formmsg").textContent="Грешка при запис: "+error.message;return;}
+  let saveError=null;
+  try{
+    const result=await sb.from("electricity_readings").upsert({user_id:currentUser.id,id:rowId(selectedYear,i),t1:a,t2:b,report_date:reportDate},{onConflict:"user_id,id"});
+    saveError=result.error;
+  }catch(error){saveError=error;}
+  finally{busy=false;$("save").disabled=false;}
+  if(saveError){$("formmsg").textContent="Грешка при запис: "+saveError.message;return;}
   data[i]={t1:a,t2:b,report_date:reportDate};populateDates();persistLocal();loadCorrectionHistory();$("formmsg").textContent="Показанията са запазени.";setSyncStatus("Синхронизирано");
 };
 $("clearform").onclick=()=>{$("t1").value="";$("t2").value="";$("formmsg").textContent="";};
@@ -1079,7 +1066,7 @@ function render(){
     const cost=periodCost(r1,r2);
     const tr=document.createElement("tr");
     const shownDate=x.report_date?displayDate(x.report_date):d;
-     const vals=[shownDate+"<br><span class='muted'>"+labels[i]+"</span>",fmt(num(x.t1)),fmt(num(x.t2)),fmt(r1),fmt(r2),sum===null?"—":fmt(sum),cost===null?"—":fmt(cost)];
+     const vals=[escapeHtml(shownDate)+"<br><span class='muted'>"+labels[i]+"</span>",fmt(num(x.t1)),fmt(num(x.t2)),fmt(r1),fmt(r2),sum===null?"—":fmt(sum),cost===null?"—":fmt(cost)];
     const historyLabels=["Отчетна дата","T1 показание","T2 показание","Разход T1","Разход T2","Общо","Стойност (€)"];
     vals.forEach((v,j)=>{const td=document.createElement("td");td.dataset.label=historyLabels[j];td.innerHTML=j===0?v:(j===5?"<strong>"+v+"</strong>":v);tr.appendChild(td);});
     body.appendChild(tr);
@@ -1316,8 +1303,8 @@ async function compareMonthsByYear(){
   }
 }
 function download(name,content,type){
-  const blob=new Blob([content],{type}),a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);
+  const blob=new Blob([content],{type}),a=document.createElement("a"),url=URL.createObjectURL(blob);
+  a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 $("export").onclick=()=>{
   const lines=[["Отчетна дата","Период","T1 показание kWh","T2 показание kWh","Разход T1 kWh","Разход T2 kWh","Общо kWh"]];
@@ -1420,13 +1407,13 @@ async function loadCorrectionHistory(){
     });
     target.innerHTML=html+"</tbody></table>";
     decorateMobileTable(target.querySelector("table"));
-  }catch(error){target.innerHTML="<p class='k'>Историята не може да се зареди. Провери дали е създадена таблицата electricity_reading_changes в Supabase. "+error.message+"</p>";}
+  }catch(error){const message=document.createElement("p");message.className="k";message.textContent="Историята не може да се зареди. Провери дали е създадена таблицата electricity_reading_changes в Supabase. "+error.message;target.replaceChildren(message);}
 }
 
 
 function annualReportHtml(year,map){
  const ds=makeDates(year,reportDay);let t1=0,t2=0,count=0;
- const rows=ds.map((date,i)=>{const x=map[i]||{},p=map[i-1];date=x.report_date?displayDate(x.report_date):date;const a=i&&p&&x.t1!==undefined?x.t1-p.t1:null;const b=i&&p&&x.t2!==undefined?x.t2-p.t2:null;const ok=a!==null&&b!==null&&a>=0&&b>=0;if(ok){t1+=a;t2+=b;count++;}return "<tr><td>"+date+"</td><td>"+labels[i]+"</td><td>"+(x.t1??"—")+"</td><td>"+(x.t2??"—")+"</td><td>"+(ok?fmt(a):"—")+"</td><td>"+(ok?fmt(b):"—")+"</td><td>"+(ok?fmt(a+b):"—")+"</td></tr>";}).join("");
+ const rows=ds.map((date,i)=>{const x=map[i]||{},p=map[i-1];date=escapeHtml(x.report_date?displayDate(x.report_date):date);const a=i&&p&&x.t1!==undefined?x.t1-p.t1:null;const b=i&&p&&x.t2!==undefined?x.t2-p.t2:null;const ok=a!==null&&b!==null&&a>=0&&b>=0;if(ok){t1+=a;t2+=b;count++;}return "<tr><td>"+date+"</td><td>"+labels[i]+"</td><td>"+(x.t1??"—")+"</td><td>"+(x.t2??"—")+"</td><td>"+(ok?fmt(a):"—")+"</td><td>"+(ok?fmt(b):"—")+"</td><td>"+(ok?fmt(a+b):"—")+"</td></tr>";}).join("");
  const total=t1+t2,cost=periodCost(t1,t2);
  return "<!doctype html><html lang='bg'><meta charset='utf-8'><title>ЕлектроПанел "+year+"</title><body onload='window.print()'><style>body{font:14px Arial;margin:24px;color:#172033}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #ccd6e3;padding:7px;text-align:right}th{background:#f1f5f9}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}.summary{display:flex;gap:20px;flex-wrap:wrap;margin:18px 0}</style><h1>ЕлектроПанел — "+year+"</h1><p>Панел за наблюдение на консумацията на електроенергия</p><div class='summary'><div>Общо: "+fmt(total)+" kWh</div><div>T1: "+fmt(t1)+" kWh</div><div>T2: "+fmt(t2)+" kWh</div><div>Валидни периоди: "+count+"</div>"+(cost===null?"":"<div>Ориентировъчна стойност: "+fmt(cost)+" €</div>")+"</div><table><thead><tr><th>Дата</th><th>Период</th><th>T1 показание</th><th>T2 показание</th><th>Разход T1</th><th>Разход T2</th><th>Общо kWh</th></tr></thead><tbody>"+rows+"</tbody></table><p>Стойността е ориентировъчна и използва текущите тарифи, ако са зададени.</p></body></html>";
 }
