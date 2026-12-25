@@ -198,8 +198,8 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 
 <section class="panel" id="reportSettingsPanel">
  <h2>Настройки на отчетния период</h2>
- <div class="grid" style="grid-template-columns:minmax(0,220px) auto;align-items:end">
-  <div><label for="reportDaySelect">Отчетен ден от месеца</label><select id="reportDaySelect" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select></div>
+ <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+  <div style="width:min(100%,220px)"><label for="reportDaySelect">Отчетен ден от месеца</label><select id="reportDaySelect" style="width:100%;padding:11px;border:1px solid #ccd6e3;border-radius:10px;font:inherit;background:white"></select></div>
   <div><button id="saveReportDay">Запази отчетния ден</button></div>
  </div>
  <p class="k" id="reportDayStatus">Настройката се запазва в личния профил и се синхронизира между устройствата.</p>
@@ -662,7 +662,7 @@ function render(){
      const vals=[shownDate+"<br><span class='muted'>"+labels[i]+"</span>",fmt(num(x.t1)),fmt(num(x.t2)),fmt(r1),fmt(r2),sum===null?"—":fmt(sum),cost===null?"—":fmt(cost)];
     vals.forEach((v,j)=>{const td=document.createElement("td");td.innerHTML=j===0?v:(j===5?"<strong>"+v+"</strong>":v);tr.appendChild(td);});
     body.appendChild(tr);
-    if(sum!==null){total+=sum;count++;last=d+" · "+fmt(sum)+" kWh";if(cost!==null){annualCost+=cost;costCount++;latestCost=cost;}}
+    if(sum!==null){total+=sum;count++;last=shownDate+" · "+fmt(sum)+" kWh";if(cost!==null){annualCost+=cost;costCount++;latestCost=cost;}}
   });
   $("totalLabel").textContent="Общо потребление за периода през "+selectedYear+" г.";
   $("total").innerHTML=fmt(count?total:null)+' <span class="unit">kWh</span>';
@@ -917,7 +917,7 @@ $("restore").onchange=async e=>{
     Object.entries(restored).forEach(([id,v])=>{if(!v.report_date)v.report_date=dateToISO(makeDates(selectedYear,7)[Number(id)]);});
     const records=Object.entries(restored).map(([id,v])=>({user_id:currentUser.id,id:rowId(selectedYear,Number(id)),t1:v.t1,t2:v.t2,report_date:v.report_date}));
     if(records.length){const {error}=await sb.from("electricity_readings").upsert(records,{onConflict:"user_id,id"});if(error)throw error;}
-    data=restored;persistLocal();loadForm();$("formmsg").textContent="Резервното копие за "+selectedYear+" г. е възстановено.";
+    data=restored;populateDates();persistLocal();loadForm();$("formmsg").textContent="Резервното копие за "+selectedYear+" г. е възстановено.";
   }catch(err){alert("Грешка: "+err.message);}
   finally{e.target.value="";}
 };
