@@ -507,6 +507,24 @@ button.danger:not(:disabled):focus-visible{
 :root[data-theme="dark"] #monthlyCompare tbody td:not(:first-child),
 :root[data-theme="dark"] #historyPanel .history-table tbody td:not(:first-child){color:#16803c}
 
+/* Изрични цветове за числовите стойности в светла тема */
+:root:not([data-theme="dark"]) .consumption-finance-panel .v,
+:root:not([data-theme="dark"]) .consumption-finance-panel .forecast-value,
+:root:not([data-theme="dark"]) .analytics-panel #statisticsPanel .v,
+:root:not([data-theme="dark"]) .card .v,
+:root:not([data-theme="dark"]) .compare-metric strong{
+  color:#087f35!important;
+}
+:root:not([data-theme="dark"]) .card .v .unit,
+:root:not([data-theme="dark"]) .compare-metric strong small{
+  color:var(--muted)!important;
+}
+:root:not([data-theme="dark"]) #monthlyCompare tbody td:not(:first-child),
+:root:not([data-theme="dark"]) #historyPanel .history-table tbody td:not(:first-child){
+  color:#087f35!important;
+  font-weight:650;
+}
+
 /* Единен изглед на действията и резултатите от сравненията */
 .compare-action{min-width:0}
 #compareBtn,#compareMonthsBtn{width:100%;min-height:38px}
