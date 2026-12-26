@@ -164,6 +164,7 @@ async function loadCloud(){
     result=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",userId).gte("id",bounds[0]).lte("id",bounds[1]).order("id");
   }catch(error){
     if(requestId!==cloudLoadRequest)return;
+    if(realtimeVersion!==readingsRealtimeVersion)return loadCloud();
     throw error;
   }
   const {data:fresh,error:freshError}=result;
@@ -317,7 +318,7 @@ function subscribeRealtime(){
       const row=payload.new;
       if(!row||row.user_id!==subscribedUserId)return;
       const t1=Number(row.t1_price),t2=Number(row.t2_price);
-      if(!Number.isFinite(t1)||!Number.isFinite(t2)||t1<0||t2<0)return;
+      if(row.t1_price===null||row.t1_price===undefined||row.t1_price===""||row.t2_price===null||row.t2_price===undefined||row.t2_price===""||!Number.isFinite(t1)||!Number.isFinite(t2)||t1<0||t2<0)return;
       tariffLoadRequest++;
       tariffs={t1,t2};
       $("t1Price").value=String(tariffs.t1);
@@ -387,7 +388,7 @@ async function loadTariffs(){
     if(requestId!==tariffLoadRequest||currentUser?.id!==userId)return;
     if(row){
       const t1=Number(row.t1_price),t2=Number(row.t2_price);
-      if(!Number.isFinite(t1)||!Number.isFinite(t2)||t1<0||t2<0)throw new Error("Облачните тарифи са невалидни.");
+      if(row.t1_price===null||row.t1_price===undefined||row.t1_price===""||row.t2_price===null||row.t2_price===undefined||row.t2_price===""||!Number.isFinite(t1)||!Number.isFinite(t2)||t1<0||t2<0)throw new Error("Облачните тарифи са невалидни.");
       tariffs={t1,t2};
       $("t1Price").value=String(tariffs.t1);$("t2Price").value=String(tariffs.t2);
       $("tariffMsg").textContent="Тарифите са синхронизирани между устройствата.";
