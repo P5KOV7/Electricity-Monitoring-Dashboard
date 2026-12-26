@@ -175,7 +175,6 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 :root[data-theme="dark"] .chart-block h3,
 :root[data-theme="dark"] .stats-block h3 {color:var(--chart-text-strong)!important}
 :root[data-theme="dark"] .pill {background:var(--pill-bg)!important;color:var(--pill-text)!important}
-:root[data-theme="dark"] :root[data-theme="dark"] .syncstatus {background:var(--success-bg)!important;color:var(--success-text)!important}
 :root[data-theme="dark"] table,
 :root[data-theme="dark"] tbody,
 :root[data-theme="dark"] tr {background:transparent;color:var(--text)}
@@ -872,13 +871,6 @@ canvas{touch-action:pan-y}
  font-weight:750;
  font-variant-numeric:tabular-nums;
 }
-#usageNote{
- margin:12px 0 0;
- padding:11px 13px;
- border-radius:12px;
- background:#172c3c;
- line-height:1.55;
-}
 #reportSettingsPanel .actions{margin-top:16px}
 #save{min-width:190px}
 #historyPanel .history-table{border-collapse:separate;border-spacing:0}
@@ -1022,7 +1014,6 @@ canvas{touch-action:pan-y}
 :root[data-theme="light"] #reportSettingsPanel>h2:first-child:before{background:#e8f5dd;color:#4d8a24}
 :root[data-theme="light"] #reportSettingsPanel>h2:nth-of-type(2){border-top-color:#e0e8ef}
 :root[data-theme="light"] #reportSettingsPanel .entry-grid>div{background:#f8fafc;border-color:#e0e8ef}
-:root[data-theme="light"] #usageNote{background:#f0f6ed;color:#536c4d}
 :root[data-theme="light"] input,
 :root[data-theme="light"] select{
  background:#fff!important;color:#172033!important;border-color:#cbd7e2!important;color-scheme:light;
