@@ -1032,13 +1032,13 @@ canvas{touch-action:pan-y}
 :root[data-theme="light"] .chart-block h3,
 :root[data-theme="light"] .stats-block h3{color:#334155}
 :root[data-theme="light"] #historyPanel .history-table th,
-:root[data-theme="light"] :root[data-theme="light"] #historyPanel .history-table td,
-:root[data-theme="light"] :root[data-theme="light"] #historyPanel .history-table tbody td:not(:first-child),
+:root[data-theme="light"] #historyPanel .history-table td,
+:root[data-theme="light"] #historyPanel .history-table tbody td:not(:first-child),
 :root[data-theme="light"] #monthlyCompare tbody td:not(:first-child){color:#398126!important}
 :root[data-theme="light"] .compare-result-card{background:#f8fafc;border-color:#dce5ed}
 :root[data-theme="light"] .compare-metric{background:#fff;border-color:#dce5ed}
 :root[data-theme="light"] .compare-metric strong{color:#398126!important}
-:root[data-theme="light"] :root[data-theme="light"] .syncstatus{background:#e8f6ef;color:#16734b}
+:root[data-theme="light"] .syncstatus{background:#e8f6ef;color:#16734b}
 :root[data-theme="light"] .profile-name{background:#f7fafc;border-color:#dce5ed;color:#172033}
 :root[data-theme="light"] .loginbox{background:linear-gradient(145deg,#fff,#f1f7fb);border-color:#dce5ed}
 :root[data-theme="light"] .loginbox h1{color:#172033}
@@ -1245,7 +1245,7 @@ button.danger:focus-visible,
 :root[data-theme="light"] #exportAllExcel,
 :root[data-theme="light"] #export,
 :root[data-theme="light"] #backup,
-:root[data-theme="light"] :root[data-theme="light"] #compareMonthsBtn,
+:root[data-theme="light"] #compareMonthsBtn,
 :root[data-theme="light"] #compareBtn,
 :root[data-theme="light"] #clearform{
  background:#a3e635!important;
