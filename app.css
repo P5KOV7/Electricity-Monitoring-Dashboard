@@ -1525,5 +1525,5 @@ button.danger:focus-visible,
 }
 :root[data-theme="dark"] #historyPanel .history-table tbody tr:hover,
 :root[data-theme="dark"] #historyPanel .history-table tbody tr:hover td{
-  background:var(--surface-soft)!important;
+  background:var(--table-head)!important;
 }
