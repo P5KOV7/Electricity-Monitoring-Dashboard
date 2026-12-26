@@ -1372,3 +1372,136 @@ button.danger:focus-visible,
 :root[data-theme="light"] .panel .compare-metric strong small{
  color:#66768b!important;
 }
+
+/* Светла тема — цялостна палитра, огледална на йерархията в тъмната тема */
+:root[data-theme="light"]{
+ --page-bg:#eef3f6;
+ --surface:#ffffff;
+ --surface-soft:#f4f8f5;
+ --text:#1b2b24;
+ --muted:#66776d;
+ --muted-strong:#4f6257;
+ --border:#d8e3dc;
+ --border-soft:#e5ece7;
+ --field-bg:#ffffff;
+ --field-border:#cbd8cf;
+ --table-head:#eaf1ec;
+ --panel-value-color:#287a3d;
+ --chart-grid:#d5e0d8;
+ --chart-text:#52665a;
+ --chart-text-strong:#20382a;
+ --chart-empty:#66776d;
+ --chart-t1:#398b43;
+ --chart-t2:#1684b8;
+}
+
+/* Еднаква основа за всички основни панели */
+:root[data-theme="light"] body,
+:root[data-theme="light"] .wrap{
+ background:var(--page-bg)!important;
+ color:var(--text)!important;
+}
+:root[data-theme="light"] .panel,
+:root[data-theme="light"] #historyPanel,
+:root[data-theme="light"] #comparePanel,
+:root[data-theme="light"] #reportsPanel,
+:root[data-theme="light"] #reportSettingsPanel,
+:root[data-theme="light"] #forecastPanel,
+:root[data-theme="light"] #analyticsPanel{
+ background:var(--surface)!important;
+ color:var(--text)!important;
+ border:1px solid var(--border)!important;
+ box-shadow:0 5px 18px #20382a0b!important;
+}
+
+/* Еднакъв вторичен фон за всички карти и вътрешни визуални блокове */
+:root[data-theme="light"] .panel .card,
+:root[data-theme="light"] .panel .metric-card,
+:root[data-theme="light"] .panel .stats-grid .card,
+:root[data-theme="light"] .panel .chart-block,
+:root[data-theme="light"] .panel .forecast-highlight,
+:root[data-theme="light"] .panel .compare-result-card,
+:root[data-theme="light"] .panel .compare-metric,
+:root[data-theme="light"] .panel .tablewrap{
+ background:var(--surface-soft)!important;
+ color:var(--text)!important;
+ border-color:var(--border)!important;
+ box-shadow:none!important;
+}
+:root[data-theme="light"] .panel .forecast-highlight{
+ background:var(--surface-soft)!important;
+}
+:root[data-theme="light"] .panel .finance-subsection{
+ border-top-color:var(--border)!important;
+}
+
+/* Единен цвят за стойностите във всички панели и таблици */
+:root[data-theme="light"] .panel .v,
+:root[data-theme="light"] .panel .forecast-value,
+:root[data-theme="light"] .panel .compare-metric strong,
+:root[data-theme="light"] .panel table tbody td:not(:first-child),
+:root[data-theme="light"] .panel table tbody td strong,
+:root[data-theme="light"] .panel .good,
+:root[data-theme="light"] .panel .history-table tbody td:not(:first-child),
+:root[data-theme="light"] #monthlyCompare tbody td:not(:first-child){
+ color:var(--panel-value-color)!important;
+}
+:root[data-theme="light"] .panel .v .unit,
+:root[data-theme="light"] .panel .compare-metric strong small{
+ color:var(--muted)!important;
+}
+
+/* Таблиците използват еднакви заглавни, редови и hover цветове */
+:root[data-theme="light"] .panel table th{
+ background:var(--table-head)!important;
+ color:var(--muted-strong)!important;
+ border-color:var(--border)!important;
+}
+:root[data-theme="light"] .panel table td{
+ border-color:var(--border-soft)!important;
+}
+:root[data-theme="light"] .panel table tbody tr,
+:root[data-theme="light"] .panel table tbody tr:hover,
+:root[data-theme="light"] #historyPanel .history-table tbody tr,
+:root[data-theme="light"] #historyPanel .history-table tbody tr:hover{
+ background:var(--surface-soft)!important;
+}
+:root[data-theme="light"] #historyPanel .history-table tbody td:first-child{
+ color:var(--text)!important;
+}
+:root[data-theme="light"] #historyPanel .history-table tbody tr:hover{
+ box-shadow:inset 0 0 0 1px var(--border)!important;
+}
+:root[data-theme="light"] #historyPanel .history-table tbody tr:hover td{
+ background:transparent!important;
+}
+
+/* Общи текстове, етикети и контроли */
+:root[data-theme="light"] .panel h2,
+:root[data-theme="light"] .panel h3,
+:root[data-theme="light"] .panel .chart-block h3,
+:root[data-theme="light"] .panel .stats-block h3{
+ color:var(--text)!important;
+}
+:root[data-theme="light"] .panel .k,
+:root[data-theme="light"] .panel .unit,
+:root[data-theme="light"] .panel .forecast-note,
+:root[data-theme="light"] .panel .chart-caption,
+:root[data-theme="light"] .panel label,
+:root[data-theme="light"] .panel .compare-result-heading,
+:root[data-theme="light"] .panel .compare-metric span,
+:root[data-theme="light"] .panel .compare-metric em{
+ color:var(--muted)!important;
+}
+:root[data-theme="light"] .panel input,
+:root[data-theme="light"] .panel select,
+:root[data-theme="light"] .panel textarea{
+ background:var(--field-bg)!important;
+ color:var(--text)!important;
+ border-color:var(--field-border)!important;
+ color-scheme:light;
+}
+:root[data-theme="light"] .panel input::placeholder,
+:root[data-theme="light"] .panel textarea::placeholder{
+ color:var(--muted)!important;
+}
