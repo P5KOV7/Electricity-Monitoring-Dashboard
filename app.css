@@ -1534,3 +1534,8 @@ button.danger:focus-visible,
   background:var(--surface-soft)!important;
   border-color:var(--border)!important;
 }
+
+
+/* Прогнозната стойност използва същия зелен акцент като останалите числови показатели */
+:root[data-theme="light"] .consumption-finance-panel #forecastValue{color:#087f35!important;}
+:root[data-theme="dark"] .consumption-finance-panel #forecastValue{color:#16803c!important;}
