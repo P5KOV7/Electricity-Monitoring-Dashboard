@@ -1,6 +1,19 @@
 /* ЕлектроПанел — отделни данни за всяка година */
 const SUPABASE_URL = "https://efgdkdctgladcjaewrde.supabase.co";
 const SUPABASE_KEY = "sb_publishable_n7HyfvQGsHDoBFWy5foyyA_8jEs07Em";
+const LOCAL_RESET_MARKER = "electricityMonitoringReset_v1";
+try {
+  if (localStorage.getItem(LOCAL_RESET_MARKER) !== "done") {
+    const authStorageKey = "sb-" + new URL(SUPABASE_URL).hostname.split(".")[0] + "-auth-token";
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const storageKey = localStorage.key(i);
+      if (storageKey && (storageKey.startsWith("electricityMonitoring_") || storageKey === authStorageKey)) {
+        localStorage.removeItem(storageKey);
+      }
+    }
+    localStorage.setItem(LOCAL_RESET_MARKER, "done");
+  }
+} catch (error) {}
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const labels=["Начално показание","Януари","Февруари","Март","Април","Май","Юни","Юли","Август","Септември","Октомври","Ноември","Декември"];
 const months=["Ян","Фев","Мар","Апр","Май","Юни","Юли","Авг","Сеп","Окт","Ное","Дек"];
