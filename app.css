@@ -1353,8 +1353,7 @@ button.danger:focus-visible,
 :root[data-theme="light"] .panel .forecast-value,
 :root[data-theme="light"] .panel .compare-metric strong,
 :root[data-theme="light"] .panel table tbody td:not(:first-child),
-:root[data-theme="light"] .panel table tbody td strong,
-{
+:root[data-theme="light"] .panel table tbody td strong{
  color:var(--panel-value-color)!important;
 }
 :root[data-theme="light"] .panel .v .unit,
