@@ -1,5 +1,5 @@
-:root{color-scheme:light;--page-bg:#f4f7fb;--surface:#fff;--surface-soft:#f8fafc;--text:#172033;--muted:#6b778c;--muted-strong:#617087;--border:#e3e9f1;--border-soft:#edf0f4;--field-bg:#fff;--field-border:#ccd6e3;--table-head:#f8fafc;--button-soft:#eaf1f8;--button-soft-text:#24415f;--pill-bg:#e5f2ff;--pill-text:#15558a;--success-bg:#e8f6ef;--success-text:#16734b;--danger-bg:#fff0f0;--danger-text:#a52b2b;--shadow:0 3px 12px #17203308;--chart-grid:#e4eaf1;--chart-text:#68768b;--chart-text-strong:#334155;--chart-empty:#778397;--chart-t1:#2f83c5;--chart-t2:#f0a33a;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--text);background:var(--page-bg)}
-:root[data-theme="dark"]{color-scheme:dark;--page-bg:#111;--surface:#1c1c1c;--surface-soft:#262626;--text:#f2f2f2;--muted:#a3a3a3;--muted-strong:#c2c2c2;--border:#3a3a3a;--border-soft:#303030;--field-bg:#242424;--field-border:#505050;--table-head:#292929;--button-soft:#303030;--button-soft-text:#ededed;--pill-bg:#303030;--pill-text:#e0e0e0;--success-bg:#26332b;--success-text:#b8d5c1;--danger-bg:#382929;--danger-text:#e8bcbc;--shadow:0 3px 14px #0008;--chart-grid:#414141;--chart-text:#a3a3a3;--chart-text-strong:#e0e0e0;--chart-empty:#a3a3a3;--chart-t1:#38bdf8;--chart-t2:#f59e0b}
+:root{color-scheme:light;--page-bg:#f4f7fb;--surface:#fff;--surface-soft:#f8fafc;--text:#172033;--muted:#6b778c;--muted-strong:#617087;--border:#e3e9f1;--border-soft:#edf0f4;--field-bg:#fff;--field-border:#ccd6e3;--table-head:#f8fafc;--button-soft:#eaf1f8;--button-soft-text:#24415f;--success-bg:#e8f6ef;--success-text:#16734b;--danger-bg:#fff0f0;--danger-text:#a52b2b;--shadow:0 3px 12px #17203308;--chart-grid:#e4eaf1;--chart-text:#68768b;--chart-text-strong:#334155;--chart-empty:#778397;--chart-t1:#2f83c5;--chart-t2:#f0a33a;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--text);background:var(--page-bg)}
+:root[data-theme="dark"]{color-scheme:dark;--page-bg:#111;--surface:#1c1c1c;--surface-soft:#262626;--text:#f2f2f2;--muted:#a3a3a3;--muted-strong:#c2c2c2;--border:#3a3a3a;--border-soft:#303030;--field-bg:#242424;--field-border:#505050;--table-head:#292929;--button-soft:#303030;--button-soft-text:#ededed;--success-bg:#26332b;--success-text:#b8d5c1;--danger-bg:#382929;--danger-text:#e8bcbc;--shadow:0 3px 14px #0008;--chart-grid:#414141;--chart-text:#a3a3a3;--chart-text-strong:#e0e0e0;--chart-empty:#a3a3a3;--chart-t1:#38bdf8;--chart-t2:#f59e0b}
 :root[data-theme="dark"]{
  --button-soft:#263b2e;--button-soft-text:#c8f5d6;
  --chart-t1:#38bdf8;--chart-t2:#f59e0b;
@@ -41,7 +41,7 @@ label{color:var(--muted-strong)}
 input,select{background:var(--field-bg)!important;color:var(--text)!important;border-color:var(--field-border)!important}
 input::placeholder{color:var(--muted)}
 input:focus,select:focus{outline-color:#579bd5}
-.pill{background:var(--pill-bg);color:var(--pill-text)}
+
 button.secondary,.restore-button{background:var(--button-soft);color:var(--button-soft-text)}
 button.danger{background:var(--danger-bg);color:var(--danger-text)}
 .syncstatus{background:var(--success-bg);color:var(--success-text)}
@@ -55,8 +55,8 @@ footer{color:var(--muted)}
 @media(max-width:760px){.profile-name{max-width:100%;min-width:0;justify-content:center;text-align:center}}
 header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
 h1{font-size:clamp(24px,4vw,34px);margin:0 0 6px}.sub{color:#617087;margin:0}
-.pill{background:#e5f2ff;color:#15558a;padding:7px 11px;border-radius:20px;font-size:13px;font-weight:650}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+
+
 .card,.panel{background:white;border:1px solid #e3e9f1;border-radius:16px;padding:17px;box-shadow:0 3px 12px #17203308}
 .k{font-size:13px;color:#6b778c}.v{font-size:26px;font-weight:750;margin-top:5px}.unit{font-size:13px;color:#6b778c;font-weight:500}
 .panel{margin:14px 0}.panel h2{font-size:18px;margin:0 0 12px}
@@ -94,7 +94,7 @@ button:disabled{opacity:.6;cursor:wait}
 .tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:720px}
 th,td{text-align:right;padding:11px 9px;border-bottom:1px solid #edf0f4;font-size:14px}
 th{color:#5d6a7e;font-weight:650;background:#f8fafc}th:first-child,td:first-child{text-align:left}
-td strong{font-weight:700}.muted{color:#8994a5}.good{color:#16734b;font-weight:700}
+td strong{font-weight:700}.muted{color:#8994a5}
 canvas{width:100%;height:220px;display:block}
 .analytics-panel{padding:20px}
 .analytics-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap}
@@ -148,7 +148,7 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 .loginmsg{font-size:13px;color:#a52b2b;margin-top:12px;min-height:18px}
 .syncinfo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .syncstatus{font-size:12px;color:#16734b;background:#e8f6ef;padding:6px 10px;border-radius:20px}
-@media(max-width:650px){body{padding:14px}.cards{grid-template-columns:1fr}.grid,.entry-grid,.compare-grid{grid-template-columns:1fr}.v{font-size:23px}}
+@media(max-width:650px){body{padding:14px}.grid,.entry-grid,.compare-grid{grid-template-columns:1fr}.v{font-size:23px}}
 
 :root[data-theme="dark"] button.secondary,:root[data-theme="dark"] .restore-button{background:var(--button-soft);color:var(--button-soft-text)}
 :root[data-theme="dark"] .restore-button{border:1px solid var(--border)}
@@ -174,14 +174,14 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 :root[data-theme="dark"] footer {color:var(--muted)!important}
 :root[data-theme="dark"] .chart-block h3,
 :root[data-theme="dark"] .stats-block h3 {color:var(--chart-text-strong)!important}
-:root[data-theme="dark"] .pill {background:var(--pill-bg)!important;color:var(--pill-text)!important}
+
 :root[data-theme="dark"] table,
 :root[data-theme="dark"] tbody,
 :root[data-theme="dark"] tr {background:transparent;color:var(--text)}
 :root[data-theme="dark"] th {background:var(--table-head)!important;color:var(--muted-strong)!important;border-color:var(--border-soft)!important}
 :root[data-theme="dark"] td {color:var(--text);border-color:var(--border-soft)!important}
 :root[data-theme="dark"] .muted {color:var(--muted)!important}
-:root[data-theme="dark"] .good {color:var(--success-text)!important}
+
 :root[data-theme="dark"] input,
 :root[data-theme="dark"] select,
 :root[data-theme="dark"] textarea {background:var(--field-bg)!important;color:var(--text)!important;border-color:var(--field-border)!important;color-scheme:dark}
@@ -221,7 +221,6 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
   header>div:first-child{min-width:0;flex:1 1 100%}
   header .sub{line-height:1.4}
   .syncinfo{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
-  .syncinfo .pill{justify-self:start}
   .syncinfo .syncstatus{min-width:0;overflow-wrap:anywhere}
   .syncinfo button{width:100%;min-height:44px}
   .panel,.card{min-width:0}
@@ -252,7 +251,6 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
   body{padding:9px}
   .panel{padding:12px}
   .syncinfo{grid-template-columns:1fr 1fr}
-  .syncinfo .pill{grid-column:1}
   .syncinfo .syncstatus{grid-column:2}
   .summary-metrics,.financial-metrics,.tariff-settings{grid-template-columns:minmax(0,1fr)}
   .metric-card .v{font-size:22px}
@@ -268,7 +266,7 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 }
 @media(max-width:360px){
   .syncinfo{grid-template-columns:minmax(0,1fr)}
-  .syncinfo .pill,.syncinfo .syncstatus{grid-column:1}
+  .syncinfo .syncstatus{grid-column:1}
   .panel h2{font-size:16px}
   .v{font-size:21px}
 }
@@ -1356,7 +1354,7 @@ button.danger:focus-visible,
 :root[data-theme="light"] .panel .compare-metric strong,
 :root[data-theme="light"] .panel table tbody td:not(:first-child),
 :root[data-theme="light"] .panel table tbody td strong,
-:root[data-theme="light"] .panel .good{
+{
  color:var(--panel-value-color)!important;
 }
 :root[data-theme="light"] .panel .v .unit,
@@ -1432,7 +1430,6 @@ button.danger:focus-visible,
 :root[data-theme="light"] .panel .compare-metric strong,
 :root[data-theme="light"] .panel table tbody td:not(:first-child),
 :root[data-theme="light"] .panel table tbody td strong,
-:root[data-theme="light"] .panel .good,
 :root[data-theme="light"] .panel .history-table tbody td:not(:first-child),
 :root[data-theme="light"] #monthlyCompare tbody td:not(:first-child){
  color:var(--panel-value-color)!important;
