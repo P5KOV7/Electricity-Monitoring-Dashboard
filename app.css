@@ -1505,3 +1505,10 @@ button.danger:focus-visible,
 :root[data-theme="light"] .panel textarea::placeholder{
  color:var(--muted)!important;
 }
+
+
+/* Светла тема: hover редът в историята използва цвета на заглавния ред */
+:root[data-theme="light"] #historyPanel .history-table tbody tr:hover,
+:root[data-theme="light"] #historyPanel .history-table tbody tr:hover td{
+  background:var(--table-head)!important;
+}
