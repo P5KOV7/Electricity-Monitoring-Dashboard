@@ -1108,8 +1108,10 @@ canvas{touch-action:pan-y}
 :root[data-theme="light"] .panel>h2{color:#172033;border-bottom-color:#e3eaf0}
 :root[data-theme="light"] .panel h3{color:#334155}
 :root[data-theme="light"] .panel .tablewrap,
-:root[data-theme="light"] #comparePanel .compare-result-card,
-:root[data-theme="light"] :root[data-theme="light"] .panel table th{background:#edf3f7;color:#43546a}
+:root[data-theme="light"] #comparePanel .compare-result-card{
+ background:#f8fafc;border-color:#e0e8ef;
+}
+:root[data-theme="light"] .panel table th{background:#edf3f7;color:#43546a}
 :root[data-theme="light"] .panel table td{border-bottom-color:#e5ebf0}
 :root[data-theme="light"] .panel table tbody tr:hover{background:#f1f6f9}
 /* Mobile bottom navigation: thumb-friendly and safe-area aware */
