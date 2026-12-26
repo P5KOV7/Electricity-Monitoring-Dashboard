@@ -1512,3 +1512,18 @@ button.danger:focus-visible,
 :root[data-theme="light"] #historyPanel .history-table tbody tr:hover td{
   background:var(--table-head)!important;
 }
+
+
+/* Тъмна тема: уеднаквяване на фона на всички панели със стойности */
+:root[data-theme="dark"] .panel .metric-card,
+:root[data-theme="dark"] .panel .stats-grid .card,
+:root[data-theme="dark"] .panel .forecast-highlight,
+:root[data-theme="dark"] .panel .compare-result-card,
+:root[data-theme="dark"] .panel .compare-metric,
+:root[data-theme="dark"] #historyPanel .history-table tbody tr{
+  background:var(--surface-soft)!important;
+}
+:root[data-theme="dark"] #historyPanel .history-table tbody tr:hover,
+:root[data-theme="dark"] #historyPanel .history-table tbody tr:hover td{
+  background:var(--surface-soft)!important;
+}
