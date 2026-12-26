@@ -33,7 +33,6 @@ function normalizeReportDay(value){const day=Number(value);return Number.isInteg
 function makeDates(year,day=7){return Array.from({length:13},(_,i)=>{const lastDay=new Date(year,i+1,0).getDate();const d=new Date(year,i,Math.min(normalizeReportDay(day),lastDay));return String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+"."+d.getFullYear();});}
 function displayDate(iso){if(!iso)return "";const p=String(iso).slice(0,10).split("-");return p.length===3?p[2]+"."+p[1]+"."+p[0]:"";}
 function dateToISO(display){const p=String(display).split(".");return p.length===3?p[2]+"-"+p[1]+"-"+p[0]:null;}
-function updateUsageNote(){const note=$("usageNote");if(!note)return;const ds=makeDates(selectedYear,reportDay);note.innerHTML="<b>Как се използва:</b> На "+ds[0]+" въведи началните показания за "+selectedYear+" г. След това въвеждай показанията на дата "+reportDay+" всеки месец (или на последния календарен ден, ако месецът е по-кратък). Разходът се пресмята автоматично спрямо предходния отчет.";}
 function rowId(year,index){return year===2027?index:year*100+index;}
 function yearBounds(year){return year===2027?[0,12]:[year*100,year*100+12];}
 function belongsToYear(id,year){const b=yearBounds(year);return id>=b[0]&&id<=b[1];}
@@ -69,7 +68,7 @@ function loadLocalYear(){
     console.warn("Local cache validation:",error);
   }
 }
-function populateDates(){const selected=$("date").value;dates=makeDates(selectedYear,reportDay);$("date").innerHTML="";dates.forEach((d,i)=>{const o=document.createElement("option");o.value=i;o.textContent=(data[i]?.report_date?displayDate(data[i].report_date):d)+" — "+labels[i];$("date").appendChild(o);});if(selected!==""&&Number(selected)>=0&&Number(selected)<=12)$("date").value=selected;updateUsageNote();}
+function populateDates(){const selected=$("date").value;dates=makeDates(selectedYear,reportDay);$("date").innerHTML="";dates.forEach((d,i)=>{const o=document.createElement("option");o.value=i;o.textContent=(data[i]?.report_date?displayDate(data[i].report_date):d)+" — "+labels[i];$("date").appendChild(o);});if(selected!==""&&Number(selected)>=0&&Number(selected)<=12)$("date").value=selected;}
 function setSyncStatus(message){$("syncstatus").textContent=message;}
 function applyTheme(theme,save=true){
   const chosen=theme==="dark"?"dark":"light";
