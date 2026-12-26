@@ -1329,3 +1329,29 @@ button.danger:focus-visible,
  --chart-t1:#5aaf16;
  --chart-t2:#087fc4;
 }
+
+
+/* Светла тема: таблицата с историята следва светлата палитра и при hover */
+:root[data-theme="light"] #historyPanel .history-table thead th{
+ background:#e8f1e7!important;
+ color:#315b20!important;
+ border-bottom-color:#d5e4d0!important;
+}
+:root[data-theme="light"] #historyPanel .history-table tbody td{
+ background:transparent!important;
+ color:#398126!important;
+ border-bottom-color:#e1e9df!important;
+}
+:root[data-theme="light"] #historyPanel .history-table tbody td:first-child{
+ color:#334155!important;
+}
+:root[data-theme="light"] #historyPanel .history-table tbody tr,
+:root[data-theme="light"] #historyPanel .history-table tbody tr:hover{
+ background:#f3f8f0!important;
+}
+:root[data-theme="light"] #historyPanel .history-table tbody tr:hover{
+ box-shadow:inset 0 0 0 1px #cfe2c5;
+}
+:root[data-theme="light"] #historyPanel .history-table tbody tr:hover td{
+ background:transparent!important;
+}
