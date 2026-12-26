@@ -6,6 +6,7 @@ const js = fs.readFileSync("app.js", "utf8");
 const css = fs.readFileSync("app.css", "utf8");
 const sw = fs.readFileSync("sw.js", "utf8");
 const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+const schema = fs.readFileSync("supabase/schema.sql", "utf8");
 
 const ids = [...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
 assert.equal(new Set(ids).size, ids.length, "HTML contains duplicate IDs");
@@ -33,6 +34,12 @@ assert.ok(sw.includes(`app.css?v=${cssVersion}`) && sw.includes(`app.js?v=${jsVe
 
 assert.equal(manifest.name, "ЕлектроПанел", "Unexpected PWA name");
 assert.ok(manifest.icons?.some((icon) => icon.src === "./icon.png"), "PWA icon is missing");
+for (const table of ["electricity_readings", "electricity_tariffs"]) {
+  assert.ok(schema.includes(`public.${table}`), `Baseline schema is missing ${table}`);
+}
+assert.ok(schema.includes("enable row level security"), "Baseline schema must enable RLS");
+assert.ok(schema.includes("supabase_realtime"), "Baseline schema must configure Realtime");
+assert.ok(!schema.includes("electricity_reading_changes"), "Legacy history table must not be in the clean baseline");
 
 const retired = [
   "controlPanel", "correctionPanel", "correctionHistory", "enableNotifications",
