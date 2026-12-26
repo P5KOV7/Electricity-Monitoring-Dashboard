@@ -1527,3 +1527,10 @@ button.danger:focus-visible,
 :root[data-theme="dark"] #historyPanel .history-table tbody tr:hover td{
   background:var(--table-head)!important;
 }
+
+
+/* Тъмна тема: прогнозният панел използва същата рамка като останалите панели със стойности */
+:root[data-theme="dark"] .panel .forecast-highlight{
+  background:var(--surface-soft)!important;
+  border-color:var(--border)!important;
+}
