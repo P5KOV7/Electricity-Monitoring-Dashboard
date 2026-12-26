@@ -1310,3 +1310,22 @@ button.danger:focus-visible,
 }
 #loginbox button:active{transform:translateY(1px)}
 #loginbox button:focus-visible{outline:3px solid #c8f58a;outline-offset:3px}
+
+
+/* High-contrast chart palette aligned with the dashboard action colors */
+:root[data-theme="dark"]{
+ --chart-grid:#40566b;
+ --chart-text:#c3d2e2;
+ --chart-text-strong:#f3f8ff;
+ --chart-empty:#c3d2e2;
+ --chart-t1:#b7f34a;
+ --chart-t2:#38c8ff;
+}
+:root[data-theme="light"]{
+ --chart-grid:#c8d6e3;
+ --chart-text:#43566d;
+ --chart-text-strong:#172b3d;
+ --chart-empty:#53677d;
+ --chart-t1:#5aaf16;
+ --chart-t2:#087fc4;
+}
