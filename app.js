@@ -15,6 +15,7 @@ let key="";
 let tariffs={t1:null,t2:null};
 let resizeFrame=0;
 let cloudLoadRequest=0;
+let readingsRealtimeVersion=0;
 let appStartRequest=0;
 let yearCompareRequest=0;
 let monthlyCompareRequest=0;
@@ -154,7 +155,7 @@ function persistLocal(){
   render();
 }
 async function loadCloud(){
-  const requestId=++cloudLoadRequest,year=selectedYear,userId=currentUser?.id;
+  const requestId=++cloudLoadRequest,year=selectedYear,userId=currentUser?.id,realtimeVersion=readingsRealtimeVersion;
   if(!userId)throw new Error("Няма активна потребителска сесия.");
   setSyncStatus("Зареждане...");
   const bounds=yearBounds(year);
@@ -167,6 +168,7 @@ async function loadCloud(){
   }
   const {data:fresh,error:freshError}=result;
   if(requestId!==cloudLoadRequest||userId!==currentUser?.id||year!==selectedYear)return;
+  if(realtimeVersion!==readingsRealtimeVersion)return loadCloud();
   if(freshError)throw freshError;
   const nextData={};
   for(const row of fresh||[]){
@@ -295,7 +297,7 @@ function subscribeRealtime(){
       if(!eventRow||(payload.eventType!=="DELETE"&&eventRow.user_id!==subscribedUserId))return;
       const rawId=Number(eventRow.id);
       if(!Number.isInteger(rawId)||!belongsToYear(rawId,selectedYear))return;
-      if(payload.eventType==="DELETE")delete data[rowIndex(rawId,selectedYear)];
+      if(payload.eventType==="DELETE"){readingsRealtimeVersion++;delete data[rowIndex(rawId,selectedYear)];}
       else if(payload.new){
         const i=rowIndex(rawId,selectedYear),t1=payload.new.t1,t2=payload.new.t2;
         let reportDate=payload.new.report_date;
@@ -305,15 +307,18 @@ function subscribeRealtime(){
         if(typeof reportDate!=="string"||!/^(\d{4})-(\d{2})-(\d{2})$/.test(reportDate)||
            Number.isNaN(new Date(reportDate+"T00:00:00Z").getTime())||
            new Date(reportDate+"T00:00:00Z").toISOString().slice(0,10)!==reportDate)return;
+        readingsRealtimeVersion++;
         data[i]={t1:Number(t1),t2:Number(t2),report_date:reportDate};
       }else return;
       populateDates();persistLocal();setSyncStatus("Синхронизирано");
     })
     .on("postgres_changes",{event:"*",schema:"public",table:"electricity_tariffs",filter:"user_id=eq."+currentUser.id},payload=>{
+      if(currentUser?.id!==subscribedUserId)return;
       const row=payload.new;
       if(!row||row.user_id!==subscribedUserId)return;
       const t1=Number(row.t1_price),t2=Number(row.t2_price);
       if(!Number.isFinite(t1)||!Number.isFinite(t2)||t1<0||t2<0)return;
+      tariffLoadRequest++;
       tariffs={t1,t2};
       $("t1Price").value=String(tariffs.t1);
       $("t2Price").value=String(tariffs.t2);
@@ -406,6 +411,7 @@ async function saveTariffs(){
     const {error}=await sb.from("electricity_tariffs").upsert({user_id:userId,t1_price:t1,t2_price:t2,updated_at:new Date().toISOString()},{onConflict:"user_id"});
     if(error)throw error;
     if(currentUser?.id!==userId)return;
+    tariffLoadRequest++;
     tariffs={t1,t2};$("tariffMsg").textContent="Тарифите са запазени и синхронизирани.";render();
   }catch(error){
     if(currentUser?.id===userId)$("tariffMsg").textContent="Грешка при синхронизиране: "+error.message;
