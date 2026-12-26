@@ -7,10 +7,10 @@ const css = fs.readFileSync("app.css", "utf8");
 const sw = fs.readFileSync("sw.js", "utf8");
 const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
 
-const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map((m) => m[1]);
+const ids = [...html.matchAll(/\b id=["']([^"']+)["']/g)].map((m) => m[1]);
 assert.equal(new Set(ids).size, ids.length, "HTML contains duplicate IDs");
 const idSet = new Set(ids);
-const jsIds = [...js.matchAll(/\\$\\(["']([^"']+)["']\\)/g)].map((m) => m[1]);
+const jsIds = [...js.matchAll(/\$\(["']([^"']+)["']\)/g)].map((m) => m[1]);
 const missing = [...new Set(jsIds)].filter((id) => !idSet.has(id));
 assert.deepEqual(missing, [], "JavaScript references missing HTML IDs");
 
@@ -22,9 +22,9 @@ for (const ch of css) {
 }
 assert.equal(depth, 0, "CSS braces are unbalanced");
 
-const cssVersion = html.match(/app\\.css\\?v=(\\d+)/)?.[1];
-const jsVersion = html.match(/app\\.js\\?v=(\\d+)/)?.[1];
-const cacheVersion = sw.match(/electricity-monitoring-v(\\d+)/)?.[1];
+const cssVersion = html.match(/app\.css\?v=(\d+)/)?.[1];
+const jsVersion = html.match(/app\.js\?v=(\d+)/)?.[1];
+const cacheVersion = sw.match(/electricity-monitoring-v(\d+)/)?.[1];
 assert.ok(cssVersion && jsVersion && cacheVersion, "Asset/cache version is missing");
 assert.equal(cssVersion, jsVersion, "CSS and JS versions differ");
 assert.equal(cssVersion, cacheVersion, "Service Worker cache version differs");
