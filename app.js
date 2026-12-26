@@ -16,7 +16,6 @@ let tariffs={t1:null,t2:null};
 let resizeFrame=0;
 let cloudLoadRequest=0;
 let appStartRequest=0;
-let correctionHistoryRequest=0;
 let yearCompareRequest=0;
 let monthlyCompareRequest=0;
 let tariffLoadRequest=0;
@@ -40,7 +39,6 @@ function yearBounds(year){return year===2027?[0,12]:[year*100,year*100+12];}
 function belongsToYear(id,year){const b=yearBounds(year);return id>=b[0]&&id<=b[1];}
 function rowIndex(id,year){return year===2027?id:id-year*100;}
 function localKey(year){return "electricityMonitoring_"+currentUser.id+"_"+year+"_v2";}
-function userStorageKey(name){return "electricity_"+currentUser.id+"_"+name;}
 function loadLocalYear(){
   key=localKey(selectedYear);
   data={};
@@ -90,8 +88,6 @@ function setupSectionNavigation(){
     {id:"historyPanel",group:"reportSettingsPanel"},
     {id:"analyticsPanel",group:"analyticsPanel"},
     {id:"comparePanel",group:"analyticsPanel"},
-    {id:"controlPanel",group:"reportsPanel"},
-    {id:"correctionPanel",group:"reportsPanel"},
     {id:"reportsPanel",group:"reportsPanel"}
   ].map(item=>({...item,element:$(item.id)})).filter(item=>item.element);
   const activate=id=>{
@@ -288,8 +284,6 @@ async function startApp(){
   if(requestId!==appStartRequest||currentUser?.id!==userId)return;
   await loadTariffs();
   if(requestId!==appStartRequest||currentUser?.id!==userId)return;
-  checkReadingReminder();
-  loadCorrectionHistory();
 }
 function subscribeRealtime(){
   if(channel){const previousChannel=channel;channel=null;sb.removeChannel(previousChannel).catch(error=>console.warn("Realtime channel replacement:",error));}
@@ -365,23 +359,10 @@ $("save").onclick=async()=>{
       user_id:userId,id:rowId(targetYear,i),t1:a,t2:b,report_date:reportDate
     },{onConflict:"user_id,id"});
     if(error)throw error;
-    let auditWarning="";
-    if(previous&&(Number(previous.t1)!==a||Number(previous.t2)!==b)){
-      try{
-        const {error:auditError}=await sb.from("electricity_reading_changes").insert({
-          user_id:userId,reading_year:targetYear,period_index:i,
-          old_t1:Number(previous.t1),old_t2:Number(previous.t2),new_t1:a,new_t2:b
-        });
-        if(auditError)throw auditError;
-      }catch(error){
-        auditWarning=" Показанията са запазени, но историята на корекцията не е записана: "+error.message;
-      }
-    }
     if(currentUser?.id!==userId||selectedYear!==targetYear)return;
     cloudLoadRequest++;
     data[i]={t1:a,t2:b,report_date:reportDate};populateDates();persistLocal();
-    loadCorrectionHistory();
-    $("formmsg").textContent="Показанията са запазени."+auditWarning;
+      $("formmsg").textContent="Показанията са запазени.";
     setSyncStatus("Синхронизирано");
   }catch(error){
     if(currentUser?.id===userId&&selectedYear===targetYear)$("formmsg").textContent="Грешка при запис: "+error.message;
@@ -437,8 +418,6 @@ function periodCost(a,b){
   return a*tariffs.t1+b*tariffs.t2;
 }
 function render(){
-  renderUsageAlerts();
-  checkReadingReminder();
   const body=$("rows");body.innerHTML="";
   let total=0,count=0,last="Няма въведени данни",annualCost=0,costCount=0,latestCost=null;
   dates.forEach((d,i)=>{
@@ -603,7 +582,7 @@ async function saveReportDay(){
     if(error)throw error;
     if(requestId!==reportDaySaveRequest||currentUser?.id!==userId)return;
     currentUser=result.user||currentUser;reportDay=day;$("reportDaySelect").value=String(day);
-    populateDates();render();checkReadingReminder();
+    populateDates();render();
     $("reportDayStatus").textContent="Отчетният ден ("+day+") е запазен. Съществуващите отчети запазват първоначалните си дати.";
   }catch(error){
     if(requestId===reportDaySaveRequest&&currentUser?.id===userId)$("reportDayStatus").textContent="Грешка при запазване: "+error.message;
@@ -625,7 +604,7 @@ function setupYears(){
       try{
         await loadCloud();
         if(currentUser?.id!==userId||selectedYear!==targetYear)return;
-        loadForm();loadCorrectionHistory();
+        loadForm();
       }catch(e){
         if(currentUser?.id!==userId||selectedYear!==targetYear)return;
         setSyncStatus("Офлайн — показани са локалните данни");
@@ -641,7 +620,6 @@ function setupYears(){
   $("saveTariffs").addEventListener("click",saveTariffs);
   $("compareBtn").addEventListener("click",compareSelectedYears);
   $("compareMonthsBtn").addEventListener("click",compareMonthsByYear);
-  $("enableNotifications").addEventListener("click",enableReadingNotifications);
 }
 async function compareSelectedYears(){
   const first=Number($("compareYear1").value),second=Number($("compareYear2").value);
@@ -767,8 +745,7 @@ $("restore").onchange=async e=>{
       cloudLoadRequest++;
       data=restored;populateDates();persistLocal();loadForm();
       $("formmsg").textContent="Резервното копие за "+targetYear+" г. е възстановено.";
-      loadCorrectionHistory();
-    }
+        }
   }catch(error){
     $("formmsg").textContent="Грешка при възстановяване: "+(error?.message||"неизвестна грешка");
   }finally{
@@ -787,92 +764,11 @@ $("reset").onclick=async()=>{
     if(error)throw error;
     if(currentUser?.id!==userId||selectedYear!==targetYear)return;
     cloudLoadRequest++;
-    data={};persistLocal();loadForm();loadCorrectionHistory();$("formmsg").textContent="Показанията за "+targetYear+" г. са изтрити.";
+    data={};persistLocal();loadForm();$("formmsg").textContent="Показанията за "+targetYear+" г. са изтрити.";
   }catch(error){if(currentUser?.id===userId&&selectedYear===targetYear)alert("Грешка при изтриване: "+error.message);}
   finally{busy=false;$("reset").disabled=false;$("save").disabled=false;$("restore").disabled=false;}
 };
 
-
-
-function renderUsageAlerts(){
-  const warnings=[];
-  for(let i=1;i<13;i++){
-    if(!data[i]||!data[i-1])continue;
-    const a=consumption(i,"t1"),b=consumption(i,"t2");
-    if(a===null||b===null)continue;
-    if(a<0||b<0)warnings.push(labels[i]+": показание е по-ниско от предходното — провери за корекция или смяна на електромера.");
-    const recent=[];
-    for(let p=Math.max(1,i-3);p<i;p++){
-      const x=consumption(p,"t1"),y=consumption(p,"t2");
-      if(x!==null&&y!==null&&x>=0&&y>=0)recent.push(x+y);
-    }
-    const current=a+b;
-    if(recent.length>=2){
-      const avg=recent.reduce((s,v)=>s+v,0)/recent.length;
-      if(current>avg*1.3)warnings.push(labels[i]+": потреблението ("+fmt(current)+" kWh) е над 30% над скорошното средно ("+fmt(avg)+" kWh).");
-    }
-  }
-  $("usageAlerts").textContent=warnings.length?warnings.join(" "):"Няма установени необичайни стойности за наличните последователни периоди.";
-}
-function reminderDue(){
-  const now=new Date(),yearOffset=now.getFullYear()-selectedYear;
-  const idx=yearOffset===0?now.getMonth():(yearOffset===1&&now.getMonth()===0?12:-1);
-  if(idx<0||idx>12)return null;
-  const lastDay=new Date(selectedYear,idx+1,0).getDate(),dueDate=new Date(selectedYear,idx,Math.min(reportDay,lastDay));
-  if(now<dueDate||data[idx])return null;
-  return {index:idx,date:dates[idx],label:labels[idx]};
-}
-function checkReadingReminder(){
-  const due=reminderDue();
-  if(!due){$("reminderStatus").textContent="Няма просрочен отчет за текущия месец в избраната година.";return;}
-  $("reminderStatus").textContent="Напомняне: въведи показанията за "+due.date+" ("+due.label+").";
-  if("Notification" in window&&Notification.permission==="granted"){
-    const stamp=userStorageKey("reminder-"+selectedYear+"-"+due.index+"-"+new Date().toDateString());
-    try{
-      if(!localStorage.getItem(stamp)){
-        new Notification("ЕлектроПанел",{body:"Време е да въведеш показанията за "+due.date+"."});
-        localStorage.setItem(stamp,"1");
-      }
-    }catch(error){
-      $("notificationStatus").textContent="Известието не може да бъде запазено в браузъра.";
-    }
-  }
-}
-async function enableReadingNotifications(){
-  if(!("Notification" in window)){$("notificationStatus").textContent="Този браузър не поддържа известия.";return;}
-  $("enableNotifications").disabled=true;
-  try{
-    const permission=await Notification.requestPermission();
-    $("notificationStatus").textContent=permission==="granted"?"Известията са разрешени. Напомнянето се проверява при отваряне на приложението.":"Разрешението за известия не е дадено.";
-    checkReadingReminder();
-  }catch(error){
-    $("notificationStatus").textContent="Неуспешна заявка за разрешение за известия: "+(error?.message||"неизвестна грешка");
-  }finally{
-    $("enableNotifications").disabled=false;
-  }
-}
-async function loadCorrectionHistory(){
-  const target=$("correctionHistory"),requestId=++correctionHistoryRequest;
-  const year=selectedYear,userId=currentUser?.id;
-  if(!userId){target.textContent="Няма активна сесия.";return;}
-  target.innerHTML="<p class='k'>Зареждане на историята...</p>";
-  try{
-    const {data:items,error}=await sb.from("electricity_reading_changes").select("period_index,old_t1,old_t2,new_t1,new_t2,changed_at").eq("user_id",userId).eq("reading_year",year).order("changed_at",{ascending:false}).limit(30);
-    if(requestId!==correctionHistoryRequest||year!==selectedYear||userId!==currentUser?.id)return;
-    if(error)throw error;
-    if(!items||!items.length){target.innerHTML="<p class='k'>Няма записани корекции за "+year+" г.</p>";return;}
-    let html="<table style='min-width:680px'><thead><tr><th>Дата на промяната</th><th>Отчетен период</th><th>Преди (T1 / T2)</th><th>След (T1 / T2)</th></tr></thead><tbody>";
-    items.forEach(item=>{
-      const when=escapeHtml(new Date(item.changed_at).toLocaleString("bg-BG"));
-      const reportDate=escapeHtml(data[item.period_index]?.report_date?displayDate(data[item.period_index].report_date):dates[item.period_index]);html+="<tr><td>"+when+"</td><td>"+reportDate+"</td><td>"+fmt(Number(item.old_t1))+" / "+fmt(Number(item.old_t2))+"</td><td>"+fmt(Number(item.new_t1))+" / "+fmt(Number(item.new_t2))+"</td></tr>";
-    });
-    target.innerHTML=html+"</tbody></table>";
-    decorateMobileTable(target.querySelector("table"));
-  }catch(error){
-    if(requestId!==correctionHistoryRequest||year!==selectedYear||userId!==currentUser?.id)return;
-    const message=document.createElement("p");message.className="k";message.textContent="Историята не може да се зареди. Провери дали е създадена таблицата electricity_reading_changes в Supabase. "+error.message;target.replaceChildren(message);
-  }
-}
 
 
 function annualReportHtml(year,map,day=reportDay,rate=tariffs){
@@ -927,7 +823,7 @@ async function init(){
   let authEventVersion=0;
   sb.auth.onAuthStateChange((event,session)=>{
     if(event==="SIGNED_IN"||event==="SIGNED_OUT"||event==="PASSWORD_RECOVERY")authEventVersion++;
-    if(event==="SIGNED_OUT"){appStartRequest++;cloudLoadRequest++;correctionHistoryRequest++;tariffLoadRequest++;yearCompareRequest++;monthlyCompareRequest++;const oldChannel=channel;channel=null;if(oldChannel)sb.removeChannel(oldChannel).catch(error=>console.warn("Realtime sign-out cleanup:",error));currentUser=null;$("profileName").textContent="";$("profileName").style.display="none";showmonitoring(false);}
+    if(event==="SIGNED_OUT"){appStartRequest++;cloudLoadRequest++;tariffLoadRequest++;yearCompareRequest++;monthlyCompareRequest++;const oldChannel=channel;channel=null;if(oldChannel)sb.removeChannel(oldChannel).catch(error=>console.warn("Realtime sign-out cleanup:",error));currentUser=null;$("profileName").textContent="";$("profileName").style.display="none";showmonitoring(false);}
     if(event==="PASSWORD_RECOVERY"){
       currentUser=session?.user||null;
       showmonitoring(false);
