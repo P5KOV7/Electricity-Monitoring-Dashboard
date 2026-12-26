@@ -428,7 +428,17 @@ function render(){
     const shownDate=x.report_date?displayDate(x.report_date):d;
      const vals=[escapeHtml(shownDate)+"<br><span class='muted'>"+labels[i]+"</span>",fmt(num(x.t1)),fmt(num(x.t2)),fmt(r1),fmt(r2),sum===null?"—":fmt(sum),cost===null?"—":fmt(cost)];
     const historyLabels=["Отчетна дата","T1 показание","T2 показание","Разход T1","Разход T2","Общо","Стойност (€)"];
-    vals.forEach((v,j)=>{const td=document.createElement("td");td.dataset.label=historyLabels[j];td.innerHTML=j===0?v:(j===5?"<strong>"+v+"</strong>":v);tr.appendChild(td);});
+    vals.forEach((v,j)=>{
+      const td=document.createElement("td");td.dataset.label=historyLabels[j];
+      if(j===0)td.innerHTML=v;
+      else if(v==="—")td.textContent=v;
+      else{
+        const unit=j===6?"€":"kWh";
+        const value="<span>"+v+"</span> <small class='unit'>"+unit+"</small>";
+        td.innerHTML=j===5?"<strong>"+value+"</strong>":value;
+      }
+      tr.appendChild(td);
+    });
     body.appendChild(tr);
     if(sum!==null){total+=sum;count++;last=shownDate+" · "+fmt(sum)+" kWh";if(cost!==null){annualCost+=cost;costCount++;latestCost=cost;}}
   });
