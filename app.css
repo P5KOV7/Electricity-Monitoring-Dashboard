@@ -1355,3 +1355,20 @@ button.danger:focus-visible,
 :root[data-theme="light"] #historyPanel .history-table tbody tr:hover td{
  background:transparent!important;
 }
+
+/* Единен нюанс за всички числови стойности в панелите — само светла тема */
+:root[data-theme="light"]{
+ --panel-value-color:#398126;
+}
+:root[data-theme="light"] .panel .v,
+:root[data-theme="light"] .panel .forecast-value,
+:root[data-theme="light"] .panel .compare-metric strong,
+:root[data-theme="light"] .panel table tbody td:not(:first-child),
+:root[data-theme="light"] .panel table tbody td strong,
+:root[data-theme="light"] .panel .good{
+ color:var(--panel-value-color)!important;
+}
+:root[data-theme="light"] .panel .v .unit,
+:root[data-theme="light"] .panel .compare-metric strong small{
+ color:#66768b!important;
+}
