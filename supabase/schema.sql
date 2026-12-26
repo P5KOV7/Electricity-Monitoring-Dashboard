@@ -69,3 +69,27 @@ grant select, insert, update, delete
   to authenticated;
 
 revoke create on schema public from public, anon, authenticated;
+
+-- Enable Realtime for the two tables consumed by the application.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'electricity_readings'
+    ) then
+      alter publication supabase_realtime add table public.electricity_readings;
+    end if;
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'electricity_tariffs'
+    ) then
+      alter publication supabase_realtime add table public.electricity_tariffs;
+    end if;
+  end if;
+end
+$$;
