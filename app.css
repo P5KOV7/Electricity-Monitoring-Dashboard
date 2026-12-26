@@ -1539,3 +1539,32 @@ button.danger:focus-visible,
 /* Прогнозната стойност използва същия зелен акцент като останалите числови показатели */
 :root[data-theme="light"] .consumption-finance-panel #forecastValue{color:#087f35!important;}
 :root[data-theme="dark"] .consumption-finance-panel #forecastValue{color:#16803c!important;}
+
+
+/* Финално уеднаквяване на прогнозната стойност и бутоните в двете теми */
+:root[data-theme="dark"] .consumption-finance-panel #forecastValue{
+  color:#a3e635!important;
+}
+:root[data-theme="light"] #reportsPanel .restore-button{
+  color:#172313!important;
+}
+button.danger,
+#reset{
+  background:#dc2626!important;
+  color:#fff!important;
+  border:1px solid #f87171!important;
+  box-shadow:0 5px 16px #dc262624!important;
+}
+button.danger:hover,
+#reset:hover{
+  background:#ef4444!important;
+  border-color:#fca5a5!important;
+  box-shadow:0 0 0 3px #ef444433,0 8px 20px #0004!important;
+}
+button.danger:active,
+#reset:active{transform:translateY(1px)}
+button.danger:focus-visible,
+#reset:focus-visible{
+  outline:3px solid #fca5a5!important;
+  outline-offset:3px;
+}
