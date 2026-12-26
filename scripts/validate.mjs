@@ -7,7 +7,7 @@ const css = fs.readFileSync("app.css", "utf8");
 const sw = fs.readFileSync("sw.js", "utf8");
 const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
 
-const ids = [...html.matchAll(/\b id=["']([^"']+)["']/g)].map((m) => m[1]);
+const ids = [...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
 assert.equal(new Set(ids).size, ids.length, "HTML contains duplicate IDs");
 const idSet = new Set(ids);
 const jsIds = [...js.matchAll(/\$\(["']([^"']+)["']\)/g)].map((m) => m[1]);
