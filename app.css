@@ -1568,3 +1568,23 @@ button.danger:focus-visible,
   outline:3px solid #fca5a5!important;
   outline-offset:3px;
 }
+
+
+/* Светла тема: бутонът за изход остава червен с бял текст */
+:root[data-theme="light"] .syncinfo button.danger{
+  background:#dc2626!important;
+  color:#fff!important;
+  border:1px solid #f87171!important;
+  box-shadow:0 5px 16px #dc262624!important;
+}
+:root[data-theme="light"] .syncinfo button.danger:hover{
+  background:#ef4444!important;
+  color:#fff!important;
+  border-color:#fca5a5!important;
+  box-shadow:0 0 0 3px #ef444433,0 8px 20px #0004!important;
+}
+:root[data-theme="light"] .syncinfo button.danger:focus-visible{
+  color:#fff!important;
+  outline:3px solid #fca5a5!important;
+  outline-offset:3px;
+}
