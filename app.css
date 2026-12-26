@@ -49,7 +49,7 @@ table th,table td{border-bottom-color:var(--border-soft)}
 table th{background:var(--table-head);color:var(--muted-strong)}
 .chart-block{background:var(--surface-soft);border-color:var(--border)}
 .chart-block h3,.stats-block h3{color:var(--chart-text-strong)}
-footer{color:var(--muted)}
+
 .theme-toggle{white-space:nowrap}
 .profile-name{display:inline-flex;align-items:center;max-width:230px;min-height:34px;padding:7px 11px;border:1px solid var(--border);border-radius:20px;background:var(--surface-soft);color:var(--text);font-size:13px;font-weight:650;overflow-wrap:anywhere}
 @media(max-width:760px){.profile-name{max-width:100%;min-width:0;justify-content:center;text-align:center}}
@@ -120,7 +120,7 @@ canvas{width:100%;height:220px;display:block}
 .chart-frame-secondary{height:clamp(220px,30vw,280px)}
 @media(max-width:760px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-panel{padding:15px}.chart-block{padding:12px}}
 @media(max-width:420px){.stats-grid{grid-template-columns:1fr}.chart-frame{height:245px}.chart-frame-secondary{height:230px}}
-footer{color:#718096;font-size:12px;text-align:center;padding:18px}
+
 .restore-button{
   display:inline-flex;
   align-items:center;
@@ -170,8 +170,7 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
 :root[data-theme="dark"] .unit,
 :root[data-theme="dark"] label,
 :root[data-theme="dark"] .forecast-note,
-:root[data-theme="dark"] .chart-caption,
-:root[data-theme="dark"] footer {color:var(--muted)!important}
+:root[data-theme="dark"] .chart-caption
 :root[data-theme="dark"] .chart-block h3,
 :root[data-theme="dark"] .stats-block h3 {color:var(--chart-text-strong)!important}
 
@@ -245,7 +244,7 @@ footer{color:#718096;font-size:12px;text-align:center;padding:18px}
   .chart-frame-secondary{height:230px}
   #monthlyCompare,#monthlyCompare .mobile-card-table{width:100%}
   #reportStatus,#compareResult{overflow-wrap:anywhere;line-height:1.5}
-  footer{padding:16px 8px;line-height:1.5}
+
 }
 @media(max-width:480px){
   body{padding:9px}
@@ -525,8 +524,8 @@ button.danger:not(:disabled):focus-visible{
  --table-head:#172b3d;
  --button-soft:#203b36;
  --button-soft-text:#c9f7a5;
- --pill-bg:#1e3b34;
- --pill-text:#b8f58b;
+ 
+ 
  
  
  
