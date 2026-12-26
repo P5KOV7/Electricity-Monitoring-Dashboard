@@ -65,17 +65,11 @@ grant select, insert, update, delete
 revoke create on schema public from public, anon, authenticated;
 
 -- New public objects must not inherit client access by default.
-alter default privileges for role postgres in schema public
+alter default privileges in schema public
   revoke all on tables from public, anon, authenticated;
-alter default privileges for role postgres in schema public
+alter default privileges in schema public
   revoke all on sequences from public, anon, authenticated;
-alter default privileges for role postgres in schema public
-  revoke execute on functions from public, anon, authenticated;
-alter default privileges for role supabase_admin in schema public
-  revoke all on tables from public, anon, authenticated;
-alter default privileges for role supabase_admin in schema public
-  revoke all on sequences from public, anon, authenticated;
-alter default privileges for role supabase_admin in schema public
+alter default privileges in schema public
   revoke execute on functions from public, anon, authenticated;
 
 -- Realtime is required by the app for cross-tab/device synchronization.
