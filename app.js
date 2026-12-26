@@ -466,7 +466,7 @@ function renderForecast(){
   }
   const actual=periods.reduce((s,v)=>s+v,0),average=actual/periods.length,forecast=average*12;
   $("forecastValue").textContent=fmt(forecast)+" kWh";
-  $("forecastNote").textContent="На база "+periods.length+" от 12 отчетни периода. Натрупано досега: "+fmt(actual)+" kWh; средно: "+fmt(average)+" kWh на период. Прогнозата приема, че средното потребление ще се запази.";
+  $("forecastNote").textContent="На база "+periods.length+" от 12 отчетни периода. Натрупано досега: "+fmt(actual)+" kWh; средно: "+fmt(average)+" kWh на период.";
   const usedT1=periods.reduce((s,v,i)=>s+(consumption(i+1,"t1")||0),0);
   const usedT2=periods.reduce((s,v,i)=>s+(consumption(i+1,"t2")||0),0);
   const projectedCost=tariffs.t1!==null&&tariffs.t2!==null?(usedT1/periods.length*12*tariffs.t1+usedT2/periods.length*12*tariffs.t2):null;
