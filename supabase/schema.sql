@@ -4,15 +4,14 @@
 
 create table public.electricity_readings (
   id bigint not null,
-  t1 numeric not null check (t1 >= 0),
-  t2 numeric not null check (t2 >= 0),
-  updated_at timestamptz not null default now(),
+  t1 numeric not null check (t1 >= 0 and t1 < 'Infinity'::numeric),
+  t2 numeric not null check (t2 >= 0 and t2 < 'Infinity'::numeric),
   user_id uuid not null default auth.uid()
     references auth.users(id) on delete cascade,
   report_date date not null,
   constraint electricity_readings_pkey primary key (user_id, id),
   constraint electricity_readings_period_id_valid
-    check (id between 0 and 12 or (id >= 202800 and mod(id, 100) between 0 and 12)),
+    check (id between 0 and 12 or (id between 202800 and 210012 and mod(id, 100) between 0 and 12)),
   constraint electricity_readings_report_date_matches_period check (
     extract(year from report_date)::int =
       (case when id between 0 and 12 then 2027 else (id / 100)::int end)
@@ -26,8 +25,8 @@ create table public.electricity_readings (
 create table public.electricity_tariffs (
   user_id uuid not null default auth.uid()
     references auth.users(id) on delete cascade,
-  t1_price numeric(12,6) not null check (t1_price >= 0),
-  t2_price numeric(12,6) not null check (t2_price >= 0),
+  t1_price numeric(12,6) not null check (t1_price >= 0 and t1_price < 'Infinity'::numeric),
+  t2_price numeric(12,6) not null check (t2_price >= 0 and t2_price < 'Infinity'::numeric),
   updated_at timestamptz not null default now(),
   constraint electricity_tariffs_pkey primary key (user_id)
 );
@@ -75,7 +74,9 @@ alter default privileges in schema public
 -- Realtime is required by the app for cross-tab/device synchronization.
 do $$
 begin
-  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+  if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    raise exception 'Required publication supabase_realtime does not exist';
+  else
     if not exists (
       select 1 from pg_publication_tables
       where pubname = 'supabase_realtime'

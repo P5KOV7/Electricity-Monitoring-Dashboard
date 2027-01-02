@@ -47,6 +47,11 @@ function normalizeReportDay(value){const day=Number(value);return Number.isInteg
 function makeDates(year,day=7){return Array.from({length:13},(_,i)=>{const lastDay=new Date(year,i+1,0).getDate();const d=new Date(year,i,Math.min(normalizeReportDay(day),lastDay));return String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+"."+d.getFullYear();});}
 function displayDate(iso){if(!iso)return "";const p=String(iso).slice(0,10).split("-");return p.length===3?p[2]+"."+p[1]+"."+p[0]:"";}
 function dateToISO(display){const p=String(display).split(".");return p.length===3?p[2]+"-"+p[1]+"-"+p[0]:null;}
+function isValidISODate(value){
+  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+  const parsed=new Date(value+"T00:00:00Z");
+  return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===value;
+}
 function rowId(year,index){return year===2027?index:year*100+index;}
 function yearBounds(year){return year===2027?[0,12]:[year*100,year*100+12];}
 function belongsToYear(id,year){const b=yearBounds(year);return id>=b[0]&&id<=b[1];}
@@ -69,9 +74,7 @@ function loadLocalYear(){
       let report_date;
       if(row.report_date!==undefined&&row.report_date!==null&&row.report_date!==""){
         const value=row.report_date;
-        if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value)||
-           Number.isNaN(new Date(value+"T00:00:00Z").getTime())||
-           new Date(value+"T00:00:00Z").toISOString().slice(0,10)!==value)continue;
+        if(!isValidISODate(value))continue;
         report_date=value;
       }
       data[index]={t1:Number(t1),t2:Number(t2),...(report_date?{report_date}:{})};
@@ -194,9 +197,7 @@ async function loadCloud(){
       throw new Error("Облачните данни съдържат невалидно показание. Локалните данни са запазени.");
     }
     let reportDate=row.report_date||dateToISO(makeDates(year,reportDay)[i]);
-    if(typeof reportDate!=="string"||!/^(\d{4})-(\d{2})-(\d{2})$/.test(reportDate)||
-       Number.isNaN(new Date(reportDate+"T00:00:00Z").getTime())||
-       new Date(reportDate+"T00:00:00Z").toISOString().slice(0,10)!==reportDate){
+    if(!isValidISODate(reportDate)){
       throw new Error("Облачните данни съдържат невалидна отчетна дата. Локалните данни са запазени.");
     }
     nextData[i]={t1:Number(t1),t2:Number(t2),report_date:reportDate};
@@ -318,9 +319,7 @@ function subscribeRealtime(){
         if(!Number.isInteger(i)||i<0||i>12||t1===null||t2===null||typeof t1==="boolean"||typeof t2==="boolean"||
            !Number.isFinite(Number(t1))||!Number.isFinite(Number(t2))||Number(t1)<0||Number(t2)<0)return;
         if(reportDate===null||reportDate===undefined||reportDate==="")reportDate=dateToISO(makeDates(selectedYear,reportDay)[i]);
-        if(typeof reportDate!=="string"||!/^(\d{4})-(\d{2})-(\d{2})$/.test(reportDate)||
-           Number.isNaN(new Date(reportDate+"T00:00:00Z").getTime())||
-           new Date(reportDate+"T00:00:00Z").toISOString().slice(0,10)!==reportDate)return;
+        if(!isValidISODate(reportDate))return;
         readingsRealtimeVersion++;
         data[i]={t1:Number(t1),t2:Number(t2),report_date:reportDate};
       }else return;
@@ -744,10 +743,7 @@ $("restore").onchange=async e=>{
         Number(value.t1)<0||Number(value.t2)<0)throw new Error("Архивът съдържа невалидни показания.");
       const reportDate=value.report_date;
       if(reportDate&&(
-        typeof reportDate!=="string"||
-        !/^\d{4}-\d{2}-\d{2}$/.test(reportDate)||
-        Number.isNaN(new Date(reportDate+"T00:00:00Z").getTime())||
-        new Date(reportDate+"T00:00:00Z").toISOString().slice(0,10)!==reportDate
+        !isValidISODate(reportDate)
       ))throw new Error("Архивът съдържа невалидна отчетна дата.");
       restored[i]={t1:Number(value.t1),t2:Number(value.t2),...(reportDate?{report_date:reportDate}:{})};
     }
@@ -820,12 +816,30 @@ async function exportAnnualPdf(){
   w.document.open();w.document.write(annualReportHtml(targetYear,map,exportReportDay,exportTariffs));w.document.close();status.textContent="Отчетът е отворен за печат. Избери „Запази като PDF“.";
  }catch(e){if(w)w.close();status.textContent="Грешка: "+e.message;}finally{button.disabled=false;}
 }
+let sheetJsLoadPromise=null;
+function loadSheetJS(){
+ if(window.XLSX)return Promise.resolve(window.XLSX);
+ if(sheetJsLoadPromise)return sheetJsLoadPromise;
+ sheetJsLoadPromise=new Promise((resolve,reject)=>{
+  const load=(src,onError)=>{
+   const script=document.createElement("script");
+   script.src=src;script.async=true;
+   script.onload=()=>window.XLSX?resolve(window.XLSX):reject(new Error("Excel библиотеката не се инициализира."));
+   script.onerror=onError;
+   document.head.appendChild(script);
+  };
+  load("https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",()=>{
+   load("https://unpkg.com/xlsx@0.20.3/dist/xlsx.full.min.js",()=>reject(new Error("Excel библиотеката не може да бъде заредена. Провери интернет връзката.")));
+  });
+ });
+ return sheetJsLoadPromise.catch(error=>{sheetJsLoadPromise=null;throw error;});
+}
 async function exportAllYearsExcel(){
  const status=$("reportStatus"),button=$("exportAllExcel"),userId=currentUser?.id,exportReportDay=reportDay;
- if(!window.XLSX){status.textContent="Excel библиотеката не е заредена. Провери интернет връзката.";return;}
  if(!userId){status.textContent="Няма активна потребителска сесия.";return;}
- button.disabled=true;status.textContent="Зареждане на всички години...";
+ button.disabled=true;status.textContent="Зареждане на Excel библиотеката...";
  try{
+  await loadSheetJS();
   const {data:rs,error}=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",userId).order("id");
   if(error)throw error;
   if(currentUser?.id!==userId)throw new Error("Потребителската сесия се промени. Стартирай експорта отново.");
