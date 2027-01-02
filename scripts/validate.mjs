@@ -35,8 +35,8 @@ assert.ok(sw.includes(`app.css?v=${cssVersion}`) && sw.includes(`app.js?v=${jsVe
 assert.equal(manifest.name, "ЕлектроПанел", "Unexpected PWA name");
 assert.ok(manifest.icons?.some((icon) => icon.src === "./icon.png"), "PWA icon is missing");
 assert.ok(js.includes("function isValidISODate("), "Shared ISO date validator is missing");
-assert.ok((js.match(/isValidISODate\\(/g) || []).length >= 5, "Date validation is not consistently reused");
-const dateValidatorSource = js.match(/function isValidISODate\\(value\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+assert.ok((js.match(/isValidISODate\(/g) || []).length >= 5, "Date validation is not consistently reused");
+const dateValidatorSource = js.match(/function isValidISODate\(value\)\{[\s\S]*?\n\}/)?.[0];
 assert.ok(dateValidatorSource, "Shared ISO date validator cannot be extracted");
 const dateValidator = (new Function(dateValidatorSource + "; return isValidISODate;"))();
 assert.equal(dateValidator("2028-02-29"), true, "Valid leap date must pass");
@@ -56,7 +56,7 @@ assert.ok(schema.includes("raise exception 'Required publication supabase_realti
 assert.ok(schema.includes("t1 < 'Infinity'::numeric") && schema.includes("t2 < 'Infinity'::numeric"), "Reading values must reject infinity and NaN");
 assert.ok(schema.includes("t1_price < 'Infinity'::numeric") && schema.includes("t2_price < 'Infinity'::numeric"), "Tariffs must reject infinity and NaN");
 assert.ok(schema.includes("id between 202800 and 210012"), "Reading IDs must be limited to 2027–2100");
-assert.ok(!/electricity_readings[\\s\\S]*?updated_at/.test(schema.split("create table public.electricity_tariffs")[0]), "Readings table must not contain unused updated_at");
+assert.ok(!schema.split("create table public.electricity_tariffs")[0].includes("updated_at"), "Readings table must not contain unused updated_at");
 assert.ok(!schema.includes("electricity_reading_changes"), "Legacy history table must not be in the clean baseline");
 
 const retired = [
