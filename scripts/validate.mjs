@@ -34,11 +34,19 @@ assert.ok(sw.includes(`app.css?v=${cssVersion}`) && sw.includes(`app.js?v=${jsVe
 
 assert.equal(manifest.name, "ЕлектроПанел", "Unexpected PWA name");
 assert.ok(manifest.icons?.some((icon) => icon.src === "./icon.png"), "PWA icon is missing");
+assert.ok(js.includes("function isValidISODate("), "Shared ISO date validator is missing");
+assert.ok((js.match(/isValidISODate\\(/g) || []).length >= 5, "Date validation is not consistently reused");
+assert.ok(html.includes("loadSheetJS") === false, "Excel loader must remain in the application module");
 for (const table of ["electricity_readings", "electricity_tariffs"]) {
   assert.ok(schema.includes(`public.${table}`), `Baseline schema is missing ${table}`);
 }
 assert.ok(schema.includes("enable row level security"), "Baseline schema must enable RLS");
 assert.ok(schema.includes("supabase_realtime"), "Baseline schema must configure Realtime");
+assert.ok(schema.includes("raise exception 'Required publication supabase_realtime does not exist'"), "Missing Realtime publication must fail explicitly");
+assert.ok(schema.includes("t1 < 'Infinity'::numeric") && schema.includes("t2 < 'Infinity'::numeric"), "Reading values must reject infinity and NaN");
+assert.ok(schema.includes("t1_price < 'Infinity'::numeric") && schema.includes("t2_price < 'Infinity'::numeric"), "Tariffs must reject infinity and NaN");
+assert.ok(schema.includes("id between 202800 and 210012"), "Reading IDs must be limited to 2027–2100");
+assert.ok(!/electricity_readings[\\s\\S]*?updated_at/.test(schema.split("create table public.electricity_tariffs")[0]), "Readings table must not contain unused updated_at");
 assert.ok(!schema.includes("electricity_reading_changes"), "Legacy history table must not be in the clean baseline");
 
 const retired = [
