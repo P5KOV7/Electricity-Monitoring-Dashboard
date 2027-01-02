@@ -199,9 +199,7 @@ async function loadCloud(){
       throw new Error("Облачните данни съдържат невалидно показание. Локалните данни са запазени.");
     }
     let reportDate=row.report_date||dateToISO(makeDates(year,reportDay)[i]);
-    if(typeof reportDate!=="string"||!/^(\d{4})-(\d{2})-(\d{2})$/.test(reportDate)||
-       Number.isNaN(new Date(reportDate+"T00:00:00Z").getTime())||
-       new Date(reportDate+"T00:00:00Z").toISOString().slice(0,10)!==reportDate){
+    if(!isValidISODate(reportDate)){
       throw new Error("Облачните данни съдържат невалидна отчетна дата. Локалните данни са запазени.");
     }
     nextData[i]={t1:Number(t1),t2:Number(t2),report_date:reportDate};
@@ -323,9 +321,7 @@ function subscribeRealtime(){
         if(!Number.isInteger(i)||i<0||i>12||t1===null||t2===null||typeof t1==="boolean"||typeof t2==="boolean"||
            !Number.isFinite(Number(t1))||!Number.isFinite(Number(t2))||Number(t1)<0||Number(t2)<0)return;
         if(reportDate===null||reportDate===undefined||reportDate==="")reportDate=dateToISO(makeDates(selectedYear,reportDay)[i]);
-        if(typeof reportDate!=="string"||!/^(\d{4})-(\d{2})-(\d{2})$/.test(reportDate)||
-           Number.isNaN(new Date(reportDate+"T00:00:00Z").getTime())||
-           new Date(reportDate+"T00:00:00Z").toISOString().slice(0,10)!==reportDate)return;
+        if(!isValidISODate(reportDate))return;
         readingsRealtimeVersion++;
         data[i]={t1:Number(t1),t2:Number(t2),report_date:reportDate};
       }else return;
@@ -749,10 +745,7 @@ $("restore").onchange=async e=>{
         Number(value.t1)<0||Number(value.t2)<0)throw new Error("Архивът съдържа невалидни показания.");
       const reportDate=value.report_date;
       if(reportDate&&(
-        typeof reportDate!=="string"||
-        !/^\d{4}-\d{2}-\d{2}$/.test(reportDate)||
-        Number.isNaN(new Date(reportDate+"T00:00:00Z").getTime())||
-        new Date(reportDate+"T00:00:00Z").toISOString().slice(0,10)!==reportDate
+        !isValidISODate(reportDate)
       ))throw new Error("Архивът съдържа невалидна отчетна дата.");
       restored[i]={t1:Number(value.t1),t2:Number(value.t2),...(reportDate?{report_date:reportDate}:{})};
     }
