@@ -238,7 +238,7 @@ canvas{width:100%;height:220px;display:block}
   .chart-block-heading{display:block}
   .chart-block-heading h3{padding-top:0;margin-bottom:12px}
   .analytics-panel{padding:14px}
-  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  
   .stats-grid .card{padding:12px}
   .chart-frame,.analytics-charts .chart-frame{height:250px;min-width:0}
   .chart-frame-secondary{height:230px}
@@ -281,7 +281,7 @@ canvas{width:100%;height:220px;display:block}
   .mobile-card-table tbody td:first-child::before{display:none}
   .mobile-card-table tbody td:last-child{border-bottom:0}
   .mobile-card-table tbody td:nth-child(6){font-weight:750}
-  .history-table tbody td:nth-child(7){font-weight:750}
+  
 }
 
 /* Ясни, наситени бутони с отчетлив hover ефект във всички теми */
@@ -909,7 +909,7 @@ canvas{touch-action:pan-y}
 @media(max-width:760px){
  body{padding:12px 10px 34px}
  header{padding:7px 2px 15px;gap:12px}
- header>div:first-child{flex:1 1 100%}
+ 
  header h1{font-size:26px}
  .syncinfo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  .syncinfo .syncstatus{grid-column:1/-1}
