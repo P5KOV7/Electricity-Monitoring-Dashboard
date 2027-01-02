@@ -47,6 +47,11 @@ function normalizeReportDay(value){const day=Number(value);return Number.isInteg
 function makeDates(year,day=7){return Array.from({length:13},(_,i)=>{const lastDay=new Date(year,i+1,0).getDate();const d=new Date(year,i,Math.min(normalizeReportDay(day),lastDay));return String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+"."+d.getFullYear();});}
 function displayDate(iso){if(!iso)return "";const p=String(iso).slice(0,10).split("-");return p.length===3?p[2]+"."+p[1]+"."+p[0]:"";}
 function dateToISO(display){const p=String(display).split(".");return p.length===3?p[2]+"-"+p[1]+"-"+p[0]:null;}
+function isValidISODate(value){
+  if(typeof value!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;
+  const parsed=new Date(value+"T00:00:00Z");
+  return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===value;
+}
 function rowId(year,index){return year===2027?index:year*100+index;}
 function yearBounds(year){return year===2027?[0,12]:[year*100,year*100+12];}
 function belongsToYear(id,year){const b=yearBounds(year);return id>=b[0]&&id<=b[1];}
@@ -820,12 +825,30 @@ async function exportAnnualPdf(){
   w.document.open();w.document.write(annualReportHtml(targetYear,map,exportReportDay,exportTariffs));w.document.close();status.textContent="Отчетът е отворен за печат. Избери „Запази като PDF“.";
  }catch(e){if(w)w.close();status.textContent="Грешка: "+e.message;}finally{button.disabled=false;}
 }
+let sheetJsLoadPromise=null;
+function loadSheetJS(){
+ if(window.XLSX)return Promise.resolve(window.XLSX);
+ if(sheetJsLoadPromise)return sheetJsLoadPromise;
+ sheetJsLoadPromise=new Promise((resolve,reject)=>{
+  const load=(src,onError)=>{
+   const script=document.createElement("script");
+   script.src=src;script.async=true;
+   script.onload=()=>window.XLSX?resolve(window.XLSX):reject(new Error("Excel библиотеката не се инициализира."));
+   script.onerror=onError;
+   document.head.appendChild(script);
+  };
+  load("https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",()=>{
+   load("https://unpkg.com/xlsx@0.20.3/dist/xlsx.full.min.js",()=>reject(new Error("Excel библиотеката не може да бъде заредена. Провери интернет връзката.")));
+  });
+ });
+ return sheetJsLoadPromise;
+}
 async function exportAllYearsExcel(){
  const status=$("reportStatus"),button=$("exportAllExcel"),userId=currentUser?.id,exportReportDay=reportDay;
- if(!window.XLSX){status.textContent="Excel библиотеката не е заредена. Провери интернет връзката.";return;}
  if(!userId){status.textContent="Няма активна потребителска сесия.";return;}
- button.disabled=true;status.textContent="Зареждане на всички години...";
+ button.disabled=true;status.textContent="Зареждане на Excel библиотеката...";
  try{
+  await loadSheetJS();
   const {data:rs,error}=await sb.from("electricity_readings").select("id,t1,t2,report_date").eq("user_id",userId).order("id");
   if(error)throw error;
   if(currentUser?.id!==userId)throw new Error("Потребителската сесия се промени. Стартирай експорта отново.");
