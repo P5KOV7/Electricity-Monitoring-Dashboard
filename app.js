@@ -48,7 +48,7 @@ function makeDates(year,day=7){return Array.from({length:13},(_,i)=>{const lastD
 function displayDate(iso){if(!iso)return "";const p=String(iso).slice(0,10).split("-");return p.length===3?p[2]+"."+p[1]+"."+p[0]:"";}
 function dateToISO(display){const p=String(display).split(".");return p.length===3?p[2]+"-"+p[1]+"-"+p[0]:null;}
 function isValidISODate(value){
-  if(typeof value!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;
+  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
   const parsed=new Date(value+"T00:00:00Z");
   return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===value;
 }
