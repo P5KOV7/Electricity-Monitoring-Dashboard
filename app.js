@@ -832,7 +832,7 @@ function loadSheetJS(){
    load("https://unpkg.com/xlsx@0.20.3/dist/xlsx.full.min.js",()=>reject(new Error("Excel библиотеката не може да бъде заредена. Провери интернет връзката.")));
   });
  });
- return sheetJsLoadPromise;
+ return sheetJsLoadPromise.catch(error=>{sheetJsLoadPromise=null;throw error;});
 }
 async function exportAllYearsExcel(){
  const status=$("reportStatus"),button=$("exportAllExcel"),userId=currentUser?.id,exportReportDay=reportDay;
