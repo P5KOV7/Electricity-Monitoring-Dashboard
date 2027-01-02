@@ -22,6 +22,11 @@ for (const ch of css) {
   assert.ok(depth >= 0, "CSS has an unexpected closing brace");
 }
 assert.equal(depth, 0, "CSS braces are unbalanced");
+for (const rule of [
+  ".stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}",
+  ".history-table tbody td:nth-child(7){font-weight:750}",
+  "header>div:first-child{flex:1 1 100%}"
+]) assert.equal(css.split(rule).length - 1, 1, `Repeated CSS rule remains: ${rule}`);
 
 const cssVersion = html.match(/app\.css\?v=(\d+)/)?.[1];
 const jsVersion = html.match(/app\.js\?v=(\d+)/)?.[1];
